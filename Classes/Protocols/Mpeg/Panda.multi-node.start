@@ -1,0 +1,6 @@
+#!/bin/csh
+
+set HOST = `hostname`
+set IPADDR = `grep -i $HOST /etc/hosts | grep -v -- '-wl' | awk '{ print $1}'`
+
+./run ants.ConfigurationManager Panda.multi-node.config $IPADDR
