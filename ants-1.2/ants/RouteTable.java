@@ -1,5 +1,5 @@
 /* 
- *  $Id: RouteTable.java,v 1.1 1998/10/30 18:42:40 ferreria Exp $
+ *  $Id: RouteTable.java,v 1.2 1998/10/30 18:45:47 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -22,7 +22,7 @@ import java.io.*;
 import java.util.Hashtable;
 import java.util.Enumeration;
 import java.util.Vector;
-
+import java.net.*;
 /**
  * routing table
  *
@@ -133,6 +133,7 @@ public class RouteTable
     ChannelAddress addr = null;
 
     while (st.nextToken() == StreamTokenizer.TT_WORD) {
+      //System.out.println("SSSSS "+st.sval);
       if (src == 0) {
 	src = NodeAddress.fromString(st.sval);
       }
@@ -609,6 +610,52 @@ public class RouteTable
     server = n;
   }
 
+  public int getAN_Dst(String IPaddress) {
+
+    int ANaddress=0;
+    //System.out.println("AAA "+IPaddress);
+    for (Enumeration e = this.elements(); 
+	 e.hasMoreElements();) {
+      RouteEntry r = (RouteEntry)e.nextElement();
+      if((r.addr.toString().startsWith(IPaddress+":") || 
+	 r.addr.toString().startsWith("localhost") ||
+	 IPaddress.equals("localhost")) && 
+	 r.dst==r.nxt) {
+	String a=r.addr.toString().
+	  substring(0,r.addr.toString().indexOf(":"));
+	  InetAddress ia1;
+	  InetAddress ia2;
+	
+	try {
+	  if(a.equals("localhost"))
+	    ia1 = InetAddress.getLocalHost();
+	  else
+	    ia1=InetAddress.getByName(a);
+
+	  if(IPaddress.equals("localhost")) 
+	    ia2 = InetAddress.getLocalHost();
+	  else 
+	    ia2=InetAddress.getByName(IPaddress);
+	  String a1=ia1.toString().substring(ia1.toString().
+					     indexOf("/")+1);
+	  String a2=ia2.toString().substring(ia2.toString().
+					     indexOf("/")+1);
+
+	  if(a1.equals(a2))
+	    ANaddress=r.dst;
+	  //System.out.println("IAS "+a+" "+a1+" "+
+	  //	     IPaddress+" "+a2);
+	} catch(Exception ex) {
+	  System.err.println(ex);
+	}
+      }
+      //System.out.println(r.dst+" "+r.nxt+" "+r.addr);
+    }
+    //System.out.println("Found destination "+ANaddress);
+    return ANaddress;
+  }
+
+
   public static void main(String[] args)
        throws Exception
   {
@@ -620,6 +667,12 @@ public class RouteTable
     RouteTable rt = new RouteTable(NodeAddress.fromString(args[0]));
     rt.read(args[1]);
     System.out.println(rt.toString());
+    System.out.println("found "+rt.getAN_Dst("lever"));
+    for (Enumeration e = rt.elements(); e.hasMoreElements();) {
+      RouteEntry r = (RouteEntry)e.nextElement();      
+      System.out.println(r.dst+" "+r.nxt+" "+r.addr);
+    }
+
   }
   
 }

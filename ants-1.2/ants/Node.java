@@ -1,5 +1,5 @@
 /* 
- *  $Id: Node.java,v 1.1 1998/10/30 18:42:34 ferreria Exp $
+ *  $Id: Node.java,v 1.2 1998/10/30 18:45:46 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -47,14 +47,22 @@ public class Node
   DLClassLoader loader;
 
   private int address;
-  
+
   public int getAddress() { 
     return address;
   }
+  // Temporary PAC procedure is here
+  public ByteArray AskPAC(ByteArray data, int number) {
+    data.setByte(number++,(byte)'B');
+    //System.out.println("AskPAC: I2Capsule: "+number+" Data: "
+    //                +data.getString(0,0,3));
+    return data;
+  }
+
 
   // package level access is used to allow the 
   // routing protocols priveleged access here
-  RouteTable routes;
+  public RouteTable routes;
 
   public RouteTable getRoutes() {
     checkCapsule();
@@ -248,6 +256,7 @@ public class Node
     
     if (r != null) {
       // Log("routing to " + r.nxt);
+      //System.out.println("ADDR "+r.addr);
       return link.send(c, r.addr);
     } else
       return false;
@@ -271,8 +280,12 @@ public class Node
 
   public boolean deliverToApp(Capsule c, int d) {
     c.saveBuffer = true;
-    ((Application)clients.get(new Integer(d))).receive(c);
-    return true;
+    if((Application)clients.get(new Integer(d))!= null) {
+      ((Application)clients.get(new Integer(d))).receive(c);
+      return true;
+    }
+    System.out.println("Application is not found on Node");
+    return false;
   }
 
 

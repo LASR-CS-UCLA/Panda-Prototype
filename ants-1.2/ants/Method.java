@@ -1,5 +1,5 @@
 /* 
- *  $Id: Method.java,v 1.1 1998/10/30 18:42:33 ferreria Exp $
+ *  $Id: Method.java,v 1.2 1998/10/30 18:45:45 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -66,8 +66,8 @@ final class Method {
     // check that repeat registrations match
     TypeID[] t = (TypeID[])initializers.get(_cn);
     if (t != null) {
-      if (t[0] != ids[0] || t[1] != ids[1] || t[2] != ids[2]) 
-	Entity.error("Different registration for " + _cn);
+      //if (t[0] != ids[0] || t[1] != ids[1] || t[2] != ids[2]) 
+	//Temporarily changed 9/16/98 Entity.error("Different registration for " + _cn);
     }
     
     initializers.put(_cn, ids);
