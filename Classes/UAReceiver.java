@@ -22,7 +22,7 @@ public class UAReceiver {
 	  ds.receive(incoming);
 	  String S=new String(incoming.getData());
 	  System.out.println("UAReceiver-PIC: Received "+S);
-          System.out.println("UAReceiver packet from port:  " + incoming.getAddress().toString() + ':' + incoming.getPort());
+          System.out.println("UAReceiver packet from port:  " + incoming.getAddress().getHostName() + ':' + incoming.getPort());
 	  System.out.println();
 	}
 	catch (IOException e) {
