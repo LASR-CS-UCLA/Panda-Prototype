@@ -6,7 +6,9 @@ TARGETS =	PandaDataCapsule.class \
 		CommPICThread.class \
 		PA.class \
 		SessionID.class \
-		SessionManager.class
+		SessionManager.class \
+		DLExtension.class \
+		LoadMethodCapsule.class
 
 .SUFFIXES: .java .class
 
