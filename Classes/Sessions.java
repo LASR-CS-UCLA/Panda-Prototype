@@ -2,7 +2,6 @@ package FMG.Panda;
 
 import java.util.*;
 
-
 public class Sessions {
 
     protected static int TIMEOUT=1000;
