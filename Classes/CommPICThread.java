@@ -53,9 +53,10 @@ class CommPICThread extends Thread {
             if (p.doProxy == true)
                 DatagramSocketControl.addProxy(withPIC, proxyIPPort);
             
-            byte[] buffer = new byte[len];
             
             while (true) {
+                byte[] buffer = new byte[len];
+                
                 PacketFromPIC = new DatagramPacket(buffer, buffer.length);
                 
                 try {
