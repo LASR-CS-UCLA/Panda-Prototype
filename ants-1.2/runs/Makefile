@@ -1,5 +1,5 @@
 # 
-#  $Id: Makefile,v 1.1 1998/10/30 18:44:07 ferreria Exp $
+#  $Id: Makefile,v 1.2 1999/07/16 18:10:14 ferreria Exp $
 #  
 #  Copyright 1996 Massachusetts Institute of Technology
 # 
@@ -18,7 +18,7 @@
 SUBDIRS = `find . -type d ! -name "." ! -name "CVS" -print -prune`
 
 all:
-	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	for i in $(SUBDIRS) ; do cd $$i ; $(MAKE) $@ ; cd .. ; done
 	for i in *.config; \
 	  do \
 	  makeroutes -route < $$i > `basename $$i .config`.routes ; \
@@ -28,10 +28,10 @@ all:
 	  done
 
 tags:
-	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	for i in $(SUBDIRS) ; do cd $$i ; $(MAKE) $@ ; cd .. ; done
 
 
 clean:
-	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	for i in $(SUBDIRS) ; do cd $$i ; $(MAKE) $@ ; cd .. ; done
 	rm -f *.routes *.mroutes *.log TAGS
 

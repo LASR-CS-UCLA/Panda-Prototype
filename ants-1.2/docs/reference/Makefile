@@ -1,5 +1,5 @@
 # 
-#  $Id: Makefile,v 1.1 1998/10/30 18:44:03 ferreria Exp $
+#  $Id: Makefile,v 1.2 1999/07/16 18:10:13 ferreria Exp $
 #  
 #  Copyright 1996 Massachusetts Institute of Technology
 # 
@@ -23,7 +23,7 @@ PACKAGES = ants ants.wrapper utils
 SUBDIRS = `find . -type d ! -name "." ! -name "CVS" -print -prune`
 
 all:
-	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	for i in $(SUBDIRS) ; do cd $$i ; $(MAKE) $@ ; cd .. ; done
 	if [ ! -f javadoc.output ] ; then \
 	  javadoc $(PACKAGES) > javadoc.output ; \
           rm -f index.html; ln -s packages.html index.html ; \
@@ -31,8 +31,8 @@ all:
 	fi
 
 tags:
-	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	for i in $(SUBDIRS) ; do cd $$i ; $(MAKE) $@ ; cd .. ; done
 
 clean:
-	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	for i in $(SUBDIRS) ; do cd $$i ; $(MAKE) $@ ; cd .. ; done
 	rm -f *.html javadoc.output images TAGS

@@ -1,5 +1,5 @@
 # 
-#  $Id: Makefile,v 1.3 1999/02/22 23:15:57 ferreria Exp $
+#  $Id: Makefile,v 1.4 1999/07/16 18:10:03 ferreria Exp $
 #  
 #  Copyright 1996 Massachusetts Institute of Technology
 # 
@@ -19,15 +19,15 @@ JFLAGS = -g -depend
 SUBDIRS = `find . -type d ! -name "." ! -name "CVS" -print -prune`
 
 all:
-	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	for i in $(SUBDIRS) ; do cd $$i ; $(MAKE) $@ ; cd .. ; done
 	javac $(JFLAGS) *.java
 
 tags:
-	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	for i in $(SUBDIRS) ; do cd $$i ; $(MAKE) $@ ; cd .. ; done
 	find . -name CVS -prune -o -name "*.java" -print | etags -
 
 clean:
-	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	for i in $(SUBDIRS) ; do cd $$i ; $(MAKE) $@ ; cd .. ; done
 	rm -f *.class TAGS
 
 
