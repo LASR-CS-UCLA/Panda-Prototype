@@ -1,6 +1,6 @@
 #!/bin/sh
 export CLASSPATH=/usr/local/java/lib/classes.zip:/h/users/ferreria/WorkSpaces/Classes:/h/users/ferreria/WorkSpaces/Panda/ants-1.2:.
-export LD_LIBRARY_PATH=/h/users/ferreria/WorkSpaces/IPcept/lib:.
+export LD_LIBRARY_PATH=/h/users/ferreria/WorkSpaces/IPcept/lib:/h/users/ferreria/WorkSpaces/Panda/Classes/Protocols/LFS21/lib:.
 export PATH=${PATH}:/usr/local/java/bin
 
 exec java $*

@@ -1,4 +1,5 @@
 TARGETS =	AdaptorCapsule1.class \
+		AdaptorCapsule2.class \
 		ProtoLFS.class \
 		ProtoLFSDataCapsule.class
 

@@ -1,0 +1,10 @@
+*.class
+*.o
+*.so
+*.so.?
+*.so.?.?
+*.log
+*.routes
+TAGS
+tags
+.jdproperties

@@ -16,6 +16,7 @@ public class ProtoLFS extends PandaProtocol {
         addCapsule("FMG.Panda.Protocols.LFS21.ProtoLFS");
         addCapsule("FMG.Panda.Protocols.LFS21.ProtoLFSDataCapsule");
         addCapsule("FMG.Panda.Protocols.LFS21.AdaptorCapsule1");
+        addCapsule("FMG.Panda.Protocols.LFS21.AdaptorCapsule2");
         endGroupDefn();
         endProtocolDefn();
         
