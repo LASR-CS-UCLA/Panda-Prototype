@@ -38,15 +38,16 @@ public class PandaDataCapsule extends Capsule
 
     public String srcIPAddr;    // Source IP Addr (as a string)
     public int srcIPPort;       // Source IP Port
-    public String destIPAddr;    // Dest IP Addr (as a string)
-    public int destIPPort;       // Dest IP Port
+    public String destIPAddr;   // Dest IP Addr (as a string)
+    public int destIPPort;      // Dest IP Port
 
     public String SID;          // The Session ID (as a string)
     public ByteArray data;      // Payload
     public int planning;
     public boolean fromPA;      // True if the capsule came into eval from the PA
     public Vector pathList;     // The list of nodes that this capsule has visited
-    public PlanHashCapsule thePlan; // The plan of adapts that have been performed
+    public PlanHashCapsule thePlan; // The plan of adapts to perform or
+				    // have been performed
 
 
     public int length() {
@@ -279,9 +280,7 @@ public class PandaDataCapsule extends Capsule
     
     protected void runAdaptationsForward(Node n) {
         // Run the sequence of adaptors forward
-        String sequence_adaptations = thePlan.getFromCache();
-        // System.out.print("SID " + SID + ": ");
-        // System.out.println("Running adaptors " + sequence_adaptations);
+        String sequence_adaptations = thePlan.getLocalPlan();
     
         if (sequence_adaptations != null) {
             StringTokenizer st = new StringTokenizer(sequence_adaptations);

@@ -73,7 +73,9 @@ public class PAGUI
 		// Now the Plan area and button
 		Panel planDisplay = new Panel();
 		planDisplay.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 10));
-		planInput = new TextField(pa.getLocalPlan(null, null, null, null), 10);
+
+                // FIXME:  This next one really should get the real plan ...
+		planInput = new TextField("", 10);
 		applyPlan = new Button("Apply Plan");
 		planDisplay.add(planInput);
 		planDisplay.add(applyPlan);
@@ -111,8 +113,10 @@ public class PAGUI
         // FIXME:  Need to handle close...
         if (evt.target.equals(applyPlan)) {
             String newPlan = planInput.getText();
-            
-	    return pa.changePlan(newPlan);
+
+            // Need to fix this with new planning code:
+	    // return pa.changePlan(newPlan);
+            return true;
         }
 
         return super.action(evt, arg);

@@ -8,6 +8,7 @@ import utils.*;
 import ants.*;
 
 import FMG.IPcept.*;
+import FMG.Panda.Planning.*;
 import FMG.Panda.Protocols.Planning.*;
 
 /*
@@ -18,35 +19,43 @@ import FMG.Panda.Protocols.Planning.*;
 
 public class PA extends Application //implements Runnable
 {
-    SessionManager sessions;
+    public SessionManager sessions;
     CommPICThread thePIC;
     
-    int count = 0;
-    String sequence_adaptations = "";
+    public int count = 0;
     DivertSocket proxySock;
     
     public boolean doProxy = false;
 
-    // Data for the POC / Plan
-    int[] thePlan;
-    
     public PandaProtocol theProtocol;
     public String protocolName = "FMG.Panda.PandaProtocol"; // The protocol default name
     private Constructor pDataCapConstructor; // The protocol data capsule constructor
 
     public PAGUI gui;
 
+    String plannerName, plannerArgs;
+    public Planner thePlanner;
+
     // For Fake multicast routing
     public int altDest = 0;
-
     
     public PA()
         throws Exception {
         super();
 
-	gui = new PAGUI(this);
+        try {
+            gui = new PAGUI(this);
+        } catch (Exception e) {
+            gui = null;
+            System.out.println("Failed creating GUI, skipping it.");
+        }
 
         sessions = new SessionManager();
+    }
+
+    // Get the ANTS Application (the PA) port number
+    public short getPAPort() {
+        return port;
     }
     
     public void start() 
@@ -56,14 +65,24 @@ public class PA extends Application //implements Runnable
         // Create a socket for PA -> UA communication
         proxySock = new DivertSocket();
 
-        // old interface:  Now implicit in write()
-	// DatagramSocketControl.setDontProxy(proxySock);
-
-        // Register the Protocols
+        // Register the Protocols and Planner
         try {
             String tmp = protocolName;
-            Class protoClass, pDataCapClass;
+            Class protoClass, pDataCapClass, plannerClass;
 
+            // Create Planner
+            if (plannerName == null) {
+                // Use default planner
+                plannerName = "LocalPlanner";
+                plannerArgs = "1";
+            }
+            
+            plannerName = "FMG.Panda.Planning." + plannerName;
+            plannerClass = Class.forName(plannerName);
+            thePlanner = (Planner) plannerClass.newInstance();
+            thePlanner.init(thisNode(), this, plannerArgs);
+            
+        
             // Always register the Planning Protocol
             thisNode().register(new UserPlanProtocol());
             
@@ -95,8 +114,8 @@ public class PA extends Application //implements Runnable
             
         } catch (Exception e) {
             System.out.println(e);
-            e.printStackTrace();        }
-
+            e.printStackTrace();
+        }
         
         // Create a new thread for Interception
         thePIC = new CommPICThread(thisNode(), this, port,
@@ -108,55 +127,10 @@ public class PA extends Application //implements Runnable
         }
 
         // Startup the display for the PA
-        gui.initDisplay();
+        if (gui != null)
+            gui.initDisplay();
     }
 
-    
-    private void receivePlanningCapsule(UserPlan capsule) {
-        SessionID SID = new SessionID(capsule.SID);
-            
-        count++;
-        sessions.addSession(SID);
-        System.out.println("Got planning Capsule");
-            
-        sequence_adaptations = getLocalPlan(
-            Integer.toString(capsule.getDst()), 
-            Integer.toString(capsule.srcIPPort), null, 
-            capsule.getAdpHist());
-
-        // Put the adaptations in the cache
-        setLocalPlan(sequence_adaptations, SID);
-        capsule.thePlan.put(sequence_adaptations);
-
-        // Forward the Capsule on
-        if (capsule.getDst() != thisNode().getAddress()) {
-            UserPlan capsule1 = new UserPlan(capsule.getDst(), port,
-                capsule.srcAntsAddr, port,
-                capsule.destIPAddr, capsule.destIPPort,
-                capsule.srcIPAddr, capsule.srcIPPort,
-                SID.toString(),
-                capsule.planning,
-                true,
-                capsule.data);
-            
-            capsule1.thePlan = capsule.thePlan;
-            capsule1.pathList = capsule.pathList;
-            
-            send(capsule1);
-            System.out.println("Sending Planning Capsule");
-        }
-
-        // Update the display
-        gui.updateDisplay(count, 
-            Integer.toString(capsule.srcAntsAddr),
-            Integer.toString(capsule.getDst()),
-            Integer.toString(thisNode().getAddress()),
-            Integer.toString(capsule.srcIPPort),
-            capsule.thePlan.get(),
-            capsule.getAdpHist());
-    }
-
-    
     
     private void receiveDataCapsule(PandaDataCapsule capsule) {
         SessionID SID = new SessionID(capsule.SID);        
@@ -178,26 +152,11 @@ public class PA extends Application //implements Runnable
                         return;
                 }
                 
-                // Send to localhost; dest port is in the capsule
-                InetAddress ia = InetAddress.getLocalHost();
+                // Send to destination host; dest port is in the capsule
+                InetAddress ia = InetAddress.getByName(capsule.destIPAddr);
 		ByteArray ba = capsule.data;
                 byte[] data = ba.toBytes();
                 
-		/* 
-                // Masquerade as original source
-                DatagramSocketControl.addMasqueradePair(proxySock, // UU
-                    ia, capsule.destIPPort,
-                    InetAddress.getByName(capsule.srcIPAddr),
-                    capsule.srcIPPort);
-                
-                // Create UDP packet
-                DatagramPacket toPIC = new DatagramPacket(data,
-                    data.length, ia, capsule.destIPPort);
-                
-                // Send the UDP packet to the UA
-                proxySock.send(toPIC); // UU
-		*/
-
 		PandaAddr masqaddr = new PandaAddr();
 		masqaddr.srcAddr = InetAddress.getByName(capsule.srcIPAddr);
 		masqaddr.srcPort = capsule.srcIPPort;
@@ -216,14 +175,16 @@ public class PA extends Application //implements Runnable
                 e.printStackTrace();
             }
         }
-        
-        gui.updateDisplay(count, 
-            Integer.toString(capsule.srcAntsAddr),
-            Integer.toString(capsule.getDst()),
-            Integer.toString(thisNode().getAddress()),
-            Integer.toString(capsule.srcIPPort),
-            capsule.thePlan.get(),
-            capsule.getAdpHist());
+
+        if (gui != null) {
+            gui.updateDisplay(count, 
+                Integer.toString(capsule.srcAntsAddr),
+                Integer.toString(capsule.getDst()),
+                Integer.toString(thisNode().getAddress()),
+                Integer.toString(capsule.srcIPPort),
+                capsule.thePlan.get(),
+                capsule.getAdpHist());
+        }
     }
 
     
@@ -232,15 +193,13 @@ public class PA extends Application //implements Runnable
 
         System.out.println("Got close capsule");
 
-        setLocalPlan("0", sid);
-
+        closeSessionID(sid);
+        
         if (capsule.getDst() != thisNode().getAddress()) {
             System.out.println("Forwarding close capsule to destination");
             capsule.fromPA = true;
             send(capsule);
         }
-        
-        closeSessionID(sid);
     }
 
     
@@ -256,7 +215,7 @@ public class PA extends Application //implements Runnable
 
             switch (capsule.planning) {
             case PandaDataCapsule.PLANNING:
-                receivePlanningCapsule(capsule);
+                thePlanner.receivePlanningCapsule(capsule);
                 return;
             case PandaDataCapsule.CLOSE:
                 receiveCloseCapsule(capsule);
@@ -325,89 +284,20 @@ public class PA extends Application //implements Runnable
     // Close a session
     public void closeSessionID(SessionID sid) {
         // Set the local plan to null.  Eventually the plan will timeout
-        setLocalPlan("0", sid);
+        thePlanner.closeSessionID(sid);
         sessions.closeSessionID(sid);
     }
 
-    
-    // This function needs to be real (get data from the POC, etc...)
-    // Should never return null; at least return "0" as the plan
-    public String getLocalPlan(String Address, 
-        String Port, 
-        ByteArray Data,
-        String Adaptations) {
-
-        StringBuffer tmp = new StringBuffer();
-        
-        if (thePlan == null)
-            return new String("0");
-        
-        for (int j = 0; j < thePlan.length; j++) {
-            tmp.append(thePlan[j]);
-            tmp.append(' ');
-        }
-        
-        return tmp.toString().trim();
-    }
-
-    public boolean setLocalPlan(PlanHashCapsule cap) {
-        boolean ret;
-        if (cap == null) {
-            return false;
-        }
-
-        // Set the plan in the node cache
-        ret = send(cap);
-
-        // Special case for fake multicast routing
-        if (altDest != 0) {
-            System.out.println("Putting altDest in cache");
-            thisNode().getCache().put("altDest", new Integer(altDest),
-                Integer.MAX_VALUE, NodeCache.READSHARED|NodeCache.WRITESHARED);
-            thisNode().getCache().setAccess("altDest",
-                NodeCache.READSHARED|NodeCache.WRITESHARED);
-        }
-
-        return ret;
-    }
-
-    public boolean setLocalPlan(String locPlan, SessionID SID) {
-        PlanHashCapsule cap = new PlanHashCapsule(thisNode(), SID.toString());
-
-        cap.put(locPlan);
-        return setLocalPlan(cap);
-    }
-
-    public boolean changePlan(String newPlan) {
-        StringTokenizer planST = new StringTokenizer(newPlan);
-        int numAdapts = planST.countTokens();
-        
-        if (numAdapts < 1)
-            return true;
-        System.out.println("Changing plan to: " + newPlan);
-        
-        thePlan = new int[numAdapts];
-        for (int j = 0; j < numAdapts; j++) {
-            thePlan[j] = Integer.parseInt(planST.nextToken());
-        }
-        
-        return true;
-    }
     
     public void setArgs(KeyArgs k) 
         throws Exception
     {
         // super.setArgs(k);
-
-        int numAdapts = 0;
         
+        int numAdapts = 0;
+
         for (int i = 0; i < k.length(); i++) {
-            if (k.key(i).equals("-numAdapts")) {
-                numAdapts = Integer.parseInt(k.arg(i));
-                thePlan = new int[numAdapts];
-                k.strike(i);
-                
-            } else if (k.key(i).equals("-doProxy")) {
+            if (k.key(i).equals("-doProxy")) {
                 if (k.arg(i).equals("true"))
                     doProxy = true;
                 
@@ -418,13 +308,14 @@ public class PA extends Application //implements Runnable
                 
                 k.strike(i);
                 
-            } else if (k.key(i).equals("-adaptSeq")) {
-                StringTokenizer planST = new StringTokenizer(k.arg(i));
+            } else if (k.key(i).equals("-plannerName")) {
+                plannerName = new String(k.arg(i));
+                
+                k.strike(i);
 
-                for (int j = 0; j < numAdapts; j++) {
-                    thePlan[j] = Integer.parseInt(planST.nextToken());
-                }
-
+            } else if (k.key(i).equals("-plannerArgs")) {
+                plannerArgs = new String(k.arg(i));
+                
                 k.strike(i);
                 
             } else if (k.key(i).equals("-altDest")) {

@@ -12,8 +12,6 @@ import FMG.Panda.util.*;
 import FMG.Panda.Protocols.Planning.*;
 
 class CommPICThread extends Thread {
-
-    int defaultBufferLength = 65535; // Max AAL5 and IP packet size (from LFS-2.1)
     PA p;
     Node n;
     short antsPAPort;	// ANTS Application port
@@ -23,6 +21,9 @@ class CommPICThread extends Thread {
     int count;
     String sequence_adaptations;
 
+    // Max AAL5 and IP packet size (from LFS-2.1)
+    final public static int defaultBufferLength = 65535;
+    
     
     public CommPICThread(Node n,
 		         PA p,
@@ -73,8 +74,8 @@ class CommPICThread extends Thread {
                 addProxy(proxyIPPort);
             }
             
+            byte[] buffer = new byte[len];
             while (true) {
-                byte[] buffer = new byte[len];
                 pktFromUA = new DatagramPacket(buffer, buffer.length);
 
                 try {
@@ -134,45 +135,15 @@ class CommPICThread extends Thread {
                             Buf);
 
                         p.send(capsule);
+
+                        // Also need to send out the POC-IPC packet
+                        // to send POC data to the planning node (the planning
+                        // node is the node that gets the request packet,
+                        // the one actually sending the data.
+                        
                         continue;
                     }
                     
-                    // Every 100 packets, we want to do planning
-                    if (SID.getLastPktNum() % 100 == 0) {
-                        // Get sequence of adaptations from the POC
-                        sequence_adaptations = p.getLocalPlan(
-			    packetHeader.destAddr.getHostName(), 
-                            Integer.toString(packetHeader.destPort), Buf, "");
-                        
-                        p.setLocalPlan(sequence_adaptations, SID);
-
-                        UserPlan cap = new UserPlan(
-                            destAntsAddr, antsPAPort,
-                            n.getAddress(), antsPAPort,
-                            destIPAddr, packetHeader.destPort,
-                            srcIPAddr, packetHeader.srcPort,
-                            SID.toString(),
-                            PandaDataCapsule.PLANNING,
-                            true,
-                            new ByteArray(1));
-
-                        /*
-                         * Have to do this because of differences
-                         * in evaluation on source and intermediate nodes...
-                         * On intermediate nodes, the capsule passes through
-                         * evaluate twice.  On source, only goes through
-                         * evaluate once.
-                         */
-                        cap.thePlan = new PlanHashCapsule(n, cap.SID);
-                        cap.thePlan.put(sequence_adaptations);
-                        cap.pathList = new Vector(1);
-                        cap.pathList.addElement(new Integer(n.getAddress()));
-                        
-                        System.out.println("Sending planning Capsule to " +
-                            destIPAddr + ":" + packetHeader.destPort);
-                        p.send(cap);
-                    }
-
                     // Create the capsule
                     PandaDataCapsule capsule =
                         p.newProtoDataCapsule(
@@ -184,29 +155,34 @@ class CommPICThread extends Thread {
                             PandaDataCapsule.DATA,
                             true,
                             Buf);
+
+                    // Run the planner for this capsule
+                    p.thePlanner.planForCapsule(capsule, SID);
                     
                     //  Capsule is sent
                     p.send(capsule);
                     count++;
                     
                     // Show on the screen capsule/Node data
-                    p.gui.updateDisplay(count, 
-                        packetHeader.srcAddr.getHostName(),
-                        packetHeader.destAddr.getHostName(),
-                        Integer.toString(n.getAddress()),
-                        Integer.toString(packetHeader.destPort), 
-                        sequence_adaptations,
-                        sequence_adaptations);
+                    if (p.gui != null) {
+                        p.gui.updateDisplay(count, 
+                            packetHeader.srcAddr.getHostName(),
+                            packetHeader.destAddr.getHostName(),
+                            Integer.toString(n.getAddress()),
+                            Integer.toString(packetHeader.destPort), 
+                            sequence_adaptations,
+                            sequence_adaptations);
+                    }
                     
                 }
                 catch (IOException e) {
-                    System.err.println("CommPICThread:" +e);
+                    System.err.println("CommPICThread: " + e);
                     e.printStackTrace();
                 }
             } // while
             
         } catch (Exception e) {
-            System.err.println("CommPICThread (2):" +e);
+            System.err.println("CommPICThread (2): " + e);
             e.printStackTrace();
         }
     }
@@ -228,35 +204,9 @@ class CommPICThread extends Thread {
         while (sockSessions.hasMoreElements()) {
             SessionID sid = (SessionID) sockSessions.nextElement();
             
-            // Set the local plan to null.  Eventually the plan will timeout
-            p.setLocalPlan("0", sid);
-        
-            // Use the SID to get all info...
-            UserPlan cap = new UserPlan(
-                sid.destAddr, sid.destPort,
-                sid.srcAddr, sid.srcPort,
-                sid.destIPAddr, sid.destIPPort,
-                sid.srcIPAddr, sid.srcIPPort,
-                sid.toString(),
-                PandaDataCapsule.CLOSE,
-                true,
-                new ByteArray(1));
-        
-            /*
-             * Have to do this because of differences
-             * in evaluation on source and intermediate nodes...
-             * On intermediate nodes, the capsule passes through
-             * evaluate twice.  On source, the cpasule only goes through
-             * evaluate once.
-             */
-            cap.thePlan = new PlanHashCapsule(n, cap.SID);
-            cap.thePlan.put("0");
-            cap.pathList = new Vector(1);
-            cap.pathList.addElement(new Integer(sid.srcAddr));
-            
-            System.out.println("Sending planning/CLOSE Capsule");
-            p.send(cap);
+            // Tell the PA to close the session ID.
             p.closeSessionID(sid);
+            
         }
     }
 }

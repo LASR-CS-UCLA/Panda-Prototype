@@ -4,14 +4,15 @@ import java.util.*;
 
 public class SessionID
 {
-    int srcAddr;             // Ants source address
-    short srcPort;           // Ants source port (the PA port)
-    String srcIPAddr;        // Source IP Addr
-    int srcIPPort;           // The source IP port
-    int destAddr;            // Ants destination address
-    short destPort;          // Ants destination port (the PA port)
-    String destIPAddr;       // Dest IP Addr
-    int destIPPort;          // Dest IP Port
+    // Should use class PandaAddr soon -- VEF
+    public int srcAddr;             // Ants source address
+    public short srcPort;           // Ants source port (the PA port)
+    public String srcIPAddr;        // Source IP Addr
+    public int srcIPPort;           // The source IP port
+    public int destAddr;            // Ants destination address
+    public short destPort;          // Ants destination port (the PA port)
+    public String destIPAddr;       // Dest IP Addr
+    public int destIPPort;          // Dest IP Port
     
     int lastPktNum;
     long lastPktTime;
