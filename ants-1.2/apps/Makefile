@@ -1,5 +1,5 @@
 # 
-#  $Id: Makefile,v 1.1 1998/10/30 18:43:03 ferreria Exp $
+#  $Id: Makefile,v 1.2 1999/02/22 23:16:10 ferreria Exp $
 #  
 #  Copyright 1996 Massachusetts Institute of Technology
 # 
@@ -14,12 +14,13 @@
 #  without express or implied warranty.
 # 
 
+JFLAGS = -g -depend
 
 SUBDIRS = `find . -type d ! -name "." ! -name "CVS" -print -prune`
 
 all:
 	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
-	javac -O -depend *.java
+	javac $(JFLAGS) *.java
 
 tags:
 	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
