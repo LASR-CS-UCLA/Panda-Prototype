@@ -1,0 +1,13 @@
+#
+# shortest routes, automatically generated
+# by ./makeroutes on 07/01/99
+#
+
+# source	destination	next   	addr
+
+18.31.12.1	18.31.12.2	18.31.12.2	localhost:8002
+18.31.12.1	18.31.12.3	18.31.12.2	localhost:8002
+18.31.12.2	18.31.12.1	18.31.12.1	localhost:8001
+18.31.12.2	18.31.12.3	18.31.12.3	localhost:8003
+18.31.12.3	18.31.12.1	18.31.12.2	localhost:8002
+18.31.12.3	18.31.12.2	18.31.12.2	localhost:8002

@@ -1,0 +1,12 @@
+This test will try to dynamically load a method on node 3
+and then send out a capsule to run the method on that node.
+
+Running this test:
+run ping.start
+
+look at the output log of *3.log
+and look to see if the method is loaded
+
+Then press return in the window where you ran ping.start
+This will send a capsule to the 3rd node that runs
+the method dynamically loaded.

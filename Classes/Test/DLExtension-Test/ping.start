@@ -1,0 +1,9 @@
+#!/bin/csh
+java ants.ConfigurationManager ping.config 18.31.12.3 >& 18.31.12.3.log &
+java ants.ConfigurationManager ping.config 18.31.12.2 >& 18.31.12.2.log &
+
+sleep 2
+
+java ants.ConfigurationManager ping.config 18.31.12.1
+kill %?18.31.12.3
+kill %?18.31.12.2
