@@ -125,6 +125,28 @@ public class PlanHashCapsule extends Capsule
         return xdr;
     }
 
+    /**
+     * Get the list of adaptors to be run at this node,
+     * either already embedded in the capsule (from centralized
+     * planning), or from the cache.
+     *
+     * The plan in the capsule should have higher precedence
+     * than the plan in the the node cache...
+     */
+    public String getLocalPlan() {
+        String locPlan;
+
+        locPlan = get();
+        
+        if (locPlan != null) {
+            put(locPlan);
+        } else {
+            locPlan = getFromCache();
+        }
+        
+        return locPlan;     // Has precedence over plan in the node cache
+    }
+
     public String getFromCache() {
         // Get the plan from the cache, put it into the Hashtable
         // Might be called from differnt capsule, so better specify
@@ -199,9 +221,11 @@ public class PlanHashCapsule extends Capsule
         // Put the plan from Hashtable for a remote Node
         return put(NodeAddress.fromString(remNode), seqAdapts);
     }
-    
+
+    /** Put the plan from Hashtable for a remote Node
+     * return the old set of adaptors
+     */
     public String put(int remNode, String seqAdapts) {
-        // Put the plan from Hashtable for a remote Node
         Integer rNode = new Integer(remNode);
         String oldAdapts = (String) thePlan.get(rNode);
 
