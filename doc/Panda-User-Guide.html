@@ -1,424 +1,429 @@
 <HTML>
-<HEAD>
-  <TITLE>Preliminary Panda User Guide</TITLE>
-</HEAD>
-<BODY BGCOLOR="#FFFFFF">
-<CENTER>
-  <H1>
-    <A NAME="Top">Preliminary Panda User Guide</A>
-  </H1>
-  <P>
+  <HEAD>
+    <TITLE>Preliminary Panda User Guide</TITLE>
+  </HEAD>
+  <BODY BGCOLOR="#FFFFFF">
+    <CENTER>
+      <H1>
+	<A NAME="Top">Preliminary Panda User Guide</A>
+      </H1>
+      <P>
+      <HR>
+    </CENTER>
+    <P>
+      The purpose of this document is to get you started working with Panda. It
+      is separated into the following sections:
+    <OL>
+      <LI>
+	<A HREF="#Sec1">Introduction to Panda</A>
+      <LI>
+	<A HREF="#Sec2">Preliminary Panda Design</A>
+      <LI>
+	<A HREF="#Sec3">Building Panda</A>
+      <LI>
+	<A HREF="#Sec4">Writing Adaptors in Panda</A>
+      <LI>
+	<A HREF="#Sec5">Running Panda</A>
+      <LI>
+	<A HREF="#Sec6">Problems</A>
+    </OL>
+    <P>
     <HR>
-</CENTER>
-<P>
-The purpose of this document is to get you started working with Panda. It
-is separated into the following sections:
-<OL>
-  <LI>
-    <A HREF="#Sec1">Introduction to Panda</A>
-  <LI>
-    <A HREF="#Sec2">Preliminary Panda Design</A>
-  <LI>
-    <A HREF="#Sec3">Building Panda</A>
-  <LI>
-    <A HREF="#Sec4">Writing Adaptors in Panda</A>
-  <LI>
-    <A HREF="#Sec5">Running Panda</A>
-  <LI>
-    <A HREF="#Sec6">Problems</A>
-</OL>
-<P>
-  <HR>
-<H2>
-  <A NAME="Sec1">1. Introduction to Panda</A>
-  <A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
-</H2>
-<P>
-<A HREF="http://fmg-www.cs.ucla.edu/panda/welcome.html">Panda (Peer Agent
-Negotiation and Deployment of Adapters)</A> is a middleware support system
-for active networks that will allow both aware and unaware applications to
-benefit from the superior adaptability and performance of
-<A HREF="http://www.darpa.mil/ito/research/anets/">active networks</A>. It
-will perform planning and negotiation of active network agent deployment,
-will adapt to failures and other major changes in network characteristics,
-and will handle automatic deployment of agent code to active network nodes.
-<P>
-The Preliminary Panda is being built on top of the
-<A HREF="http://www.sds.lcs.mit.edu/activeware/ants/">ANTS active node transfer
-system</A> from <A HREF="http://web.mit.edu/">MIT</A>.
-<H2>
-  <A NAME="Sec2">2. Preliminary Panda Architecture
-  </A><A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
-</H2>
-<H3>
-  Overview of major Panda Components
-</H3>
-<P>
-The design contains 3 main components, the Panda Adaptation Component (the
-PAC), the Panda Observation Component (POC), and the Panda Interception Component
-(PIC).
-<P>
-The POC monitors and reports system and network conditions to the PAC. This
-data is used by the PAC and planning code to determine a plan of what adaptations
-to deploy.
-<P>
-The PIC allows a C or Java application to intercept outgoing&nbsp;TCP connections
-or UDP packets. The PIC consists of a dynamically loadable Linux kernel module
-and Java classes to control the actions of the kernel module.
-<P>
-The PAC is the heart of the Panda system. The PAC consists of an ANTS
-application, an ANTS protocol, and several ANTS capsule types. The PAC instructs
-the PIC to intercept an applications data stream, deploys adaptors in the
-form of ANTS capsules based on information from the POC, and sends the
-intercepted data in ANTS capsules over the active network towards the destination
-PAC.
-<P>
-An ANTS-style Protocol is created for each application that Panda will provide
-service to. The Protocol serves to identify the port number and the possible
-adaptations that may be applied to the applications data stream.
-<P>
-There are 2 different types of ANTS Capsule types used, a PandaDataCaspule
-and a PandaAdaptorCapsule. The PandaDataCapsule contains the payload, other
-related data, and planning code. It is the only Capsule type that is sent
-over the active network. PandaAdaptorCapsules contain the adaptor code and
-are only executed at an ANTS node.
-<H3>
-  Run-Time Description of Panda
-</H3>
-<P>
-The PAC, an ANTS terminology application, is started with a list of protocols
-describing the applications (actually port numbers) that it should intercept.
-The PAC then informs the PIC that it wants to intercept this list of port
-numbers.
-<P>
-When an application is started and begins to send data to one of the intercepted
-port numbers, the PIC re-routes the packet to the PAC. The PAC determines
-what application this packet came from and what Protocol it should use for
-the application. The application and its data stream is then given a unique
-<TT>SessionID</TT> by the PAC. &nbsp;All subsequent messages from this
-application are intercepted by the PIC and assigned the same
-<TT>SessionID</TT> in the PAC.
-<P>
-The packet's payload is then encapsulated in a PandaDataCapsule that also
-contains the <TT>SessionID,</TT>&nbsp;and it is marked as a "planning" capsule
-if it is the first capsule for this session. If this is a planning capsule,
-the PAC then runs planning code that determines what adaptors should be deployed
-locally on this Node, and puts this information in the Node cache. The adaptors
-specified in the cache are then run (it doesn't matter if this was or was
-not a planning capsule), and the capsule is sent from this node towards the
-destination.
-<P>
-On intermediate nodes, if the capsule is marked as a planning capsule, the
-capsule is sent to the PAC on the node. The PAC then runs planning code that
-determines what adaptors should be deployed on this Node, and puts this
-information in the Node cache. The adaptors specified in the cache are then
-run, and the capsule is sent from this node towards the destination. Note
-that this is the same action that takes place on the originating node after
-encapsulation.
-<P>
-On intermediate nodes, if the capsule is NOT marked as planning, the capsule
-uses the <TT>SessionID</TT> to lookup in the Node cache what adaptors are
-to be run on this node. These adaptors are run, and the capsule is sent towards
-the destination. In this case, the capsule is not delivered to the PAC.
-<P>
-At the destination node, the capsule is always sent to the PAC. If it is
-a planning capsule, the planning code is run to determine what adaptors should
-be deployed on this node, and this information is put into the Node cache.
-The planning that occurs on the destination node is special in that it must
-deploy the necessary adaptors to put the payload in a form understandable
-by the destination application. The PAC then runs the adaptors specified
-in the cache. After running the adaptors, the PAC sends the payload contained
-in the Capsule to the destination application via the local PIC.
-<P>
-The planning code uses accumulated information found in the Capsule plus
-local information obtained from the POC. The accumulated information currently
-consists of a list of visited nodes along with the adaptations applied at these
-visited nodes. As the POC becomes more functional, the information stored
-in the Capsule could expand to include network and node characteristics that
-may affect planning. The planning code and algorithms to do planning will
-be modified at a later time.
-<H2>
-  <A NAME="Sec3">3. Building Panda
-  </A><A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
-</H2>
-<H3>
-  Checking Out Panda from CVS
-</H3>
-<P>
-The Panda source code is controlled using CVS.&nbsp; There are two modules
-you need to check out from the CVS repository, "Panda" and "IPcept".&nbsp;
-To do this, make sure you have set the environment variable <TT>CVSROOT</TT>
-to <TT>/h/ficus-cvsroot</TT>.&nbsp; To check out the source, use the CVS
-checkout command.
-<OL>
-  <LI>
-    <TT>cd ~/workdir</TT>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (You can
-    use any directory)
-  <LI>
-    <TT>cvs checkout Panda</TT>
-  <LI>
-    <TT>cvs checkout IPcept</TT>
-</OL>
-<P>
-This will create two subdirectories named "Panda" and "IPcept" that contain
-all the source for Panda.&nbsp;
-<H3>
-  Description of Directories
-</H3>
-<P>
-The IPcept directory contains the code for the Panda Interception Component,
-aka the PIC.&nbsp;The PIC code is separated from the regular Panda directory
-because it is shared with <A HREF="/Conductor/">Conductor</A>. The PIC consists
-of a Linux dynamically loadable kernel module, Java Classes used to control
-the PIC module and a helper shared library written in C. The IPcept
-subdirectories are organized as follows:
-<UL>
-  <LI>
-    <TT>Classes/ </TT>- Directory containing the Java classes used to control
-    the PIC.
-  <LI>
-    <TT>lib/</TT> - C code for the shared library needed for the Java classes.
-  <LI>
-    <TT>IPcept.c</TT> - The main file implementing the PIC.
-</UL>
-<P>
-The Panda directory contains the ANTS code and Java classes that represent
-the core of Panda:&nbsp; the PAC, POC, and the adaptor code. The Panda
-subdirectories are organized as follows:
-<UL>
-  <LI>
-    <TT>ants-1.2/</TT> - The ANTS active network toolkit code.
-  <LI>
-    <TT>Classes/</TT> - Contains code for the PAC (Panda Adaptation Component),
-    POC, the base PandaProtocol, and base Panda Capsules.
-  <LI>
-    <TT>Classes/Protocols/</TT> - Directories containing code for all the application
-    specific protocols and adaptors.&nbsp; Currently this contains:
+    <H2>
+      <A NAME="Sec1">1. Introduction to Panda</A>
+      <A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
+    </H2>
+    <P>
+      <A HREF="http://fmg-www.cs.ucla.edu/panda/welcome.html">Panda (Peer Agent
+	Negotiation and Deployment of Adapters)</A> is a middleware support system
+      for active networks that will allow both aware and unaware applications to
+      benefit from the superior adaptability and performance of
+      <A HREF="http://www.darpa.mil/ito/research/anets/">active networks</A>. It
+      will perform planning and negotiation of active network agent deployment,
+      will adapt to failures and other major changes in network characteristics,
+      and will handle automatic deployment of agent code to active network nodes.
+    <P>
+      The Preliminary Panda is being built on top of the
+      <A HREF="http://www.sds.lcs.mit.edu/activeware/ants/">ANTS active node transfer
+	system</A> from <A HREF="http://web.mit.edu/">MIT</A>.
+    <H2>
+      <A NAME="Sec2">2. Preliminary Panda Architecture
+      </A><A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
+    </H2>
+    <H3>
+      Overview of major Panda Components
+    </H3>
+    <P>
+      The design contains 3 main components, the Panda Adaptation Component (the
+      PAC), the Panda Observation Component (POC), and the Panda Interception Component
+      (PIC).
+    <P>
+      The POC monitors and reports system and network conditions to the PAC. This
+      data is used by the PAC and planning code to determine a plan of what adaptations
+      to deploy.
+    <P>
+      The PIC allows a C or Java application to intercept outgoing&nbsp;TCP connections
+      or UDP packets. The PIC consists of a dynamically loadable Linux kernel module
+      and Java classes to control the actions of the kernel module.
+    <P>
+      The PAC is the heart of the Panda system. The PAC consists of an ANTS
+      application, an ANTS protocol, and several ANTS capsule types. The PAC instructs
+      the PIC to intercept an applications data stream, deploys adaptors in the
+      form of ANTS capsules based on information from the POC, and sends the
+      intercepted data in ANTS capsules over the active network towards the destination
+      PAC.
+    <P>
+      An ANTS-style Protocol is created for each application that Panda will provide
+      service to. The Protocol serves to identify the port number and the possible
+      adaptations that may be applied to the applications data stream.
+    <P>
+      There are 2 different types of ANTS Capsule types used, a PandaDataCaspule
+      and a PandaAdaptorCapsule. The PandaDataCapsule contains the payload, other
+      related data, and planning code. It is the only Capsule type that is sent
+      over the active network. PandaAdaptorCapsules contain the adaptor code and
+      are only executed at an ANTS node.
+    <H3>
+      Run-Time Description of Panda
+    </H3>
+    <P>
+      The PAC, an ANTS terminology application, is started with a list of protocols
+      describing the applications (actually port numbers) that it should intercept.
+      The PAC then informs the PIC that it wants to intercept this list of port
+      numbers.
+    <P>
+      When an application is started and begins to send data to one of the intercepted
+      port numbers, the PIC re-routes the packet to the PAC. The PAC determines
+      what application this packet came from and what Protocol it should use for
+      the application. The application and its data stream is then given a unique
+      <TT>SessionID</TT> by the PAC. &nbsp;All subsequent messages from this
+      application are intercepted by the PIC and assigned the same
+      <TT>SessionID</TT> in the PAC.
+    <P>
+      The packet's payload is then encapsulated in a PandaDataCapsule that also
+      contains the <TT>SessionID,</TT>&nbsp;and it is marked as a "planning" capsule
+      if it is the first capsule for this session. If this is a planning capsule,
+      the PAC then runs planning code that determines what adaptors should be deployed
+      locally on this Node, and puts this information in the Node cache. The adaptors
+      specified in the cache are then run (it doesn't matter if this was or was
+      not a planning capsule), and the capsule is sent from this node towards the
+      destination.
+    <P>
+      On intermediate nodes, if the capsule is marked as a planning capsule, the
+      capsule is sent to the PAC on the node. The PAC then runs planning code that
+      determines what adaptors should be deployed on this Node, and puts this
+      information in the Node cache. The adaptors specified in the cache are then
+      run, and the capsule is sent from this node towards the destination. Note
+      that this is the same action that takes place on the originating node after
+      encapsulation.
+    <P>
+      On intermediate nodes, if the capsule is NOT marked as planning, the capsule
+      uses the <TT>SessionID</TT> to lookup in the Node cache what adaptors are
+      to be run on this node. These adaptors are run, and the capsule is sent towards
+      the destination. In this case, the capsule is not delivered to the PAC.
+    <P>
+      At the destination node, the capsule is always sent to the PAC. If it is
+      a planning capsule, the planning code is run to determine what adaptors should
+      be deployed on this node, and this information is put into the Node cache.
+      The planning that occurs on the destination node is special in that it must
+      deploy the necessary adaptors to put the payload in a form understandable
+      by the destination application. The PAC then runs the adaptors specified
+      in the cache. After running the adaptors, the PAC sends the payload contained
+      in the Capsule to the destination application via the local PIC.
+    <P>
+      The planning code uses accumulated information found in the Capsule plus
+      local information obtained from the POC. The accumulated information currently
+      consists of a list of visited nodes along with the adaptations applied at these
+      visited nodes. As the POC becomes more functional, the information stored
+      in the Capsule could expand to include network and node characteristics that
+      may affect planning. The planning code and algorithms to do planning will
+      be modified at a later time.
+    <H2>
+      <A NAME="Sec3">3. Building Panda
+      </A><A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
+    </H2>
+    <H3>
+      Checking Out Panda from CVS
+    </H3>
+    <P>
+      The Panda source code is controlled using CVS.&nbsp; There are two modules
+      you need to check out from the CVS repository, "Panda" and "IPcept".&nbsp;
+      To do this, make sure you have set the environment variable <TT>CVSROOT</TT>
+      to <TT>/h/ficus-cvsroot</TT>.&nbsp; To check out the source, use the CVS
+      checkout command.
+    <OL>
+      <LI>
+	<TT>cd ~/workdir</TT>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (You can
+	use any directory)
+      <LI>
+	<TT>cvs checkout Panda</TT>
+      <LI>
+	<TT>cvs checkout IPcept</TT>
+    </OL>
+    <P>
+      This will create two subdirectories named "Panda" and "IPcept" that contain
+      all the source for Panda.&nbsp;
+    <H3>
+      Description of Directories
+    </H3>
+    <P>
+      The IPcept directory contains the code for the Panda Interception Component,
+      aka the PIC.&nbsp;The PIC code is separated from the regular Panda directory
+      because it is shared with <A HREF="/Conductor/">Conductor</A>. The PIC consists
+      of a Linux dynamically loadable kernel module, Java Classes used to control
+      the PIC module and a helper shared library written in C. The IPcept
+      subdirectories are organized as follows:
     <UL>
       <LI>
-	<TT>LFS21/</TT> - The
-	<A HREF="http://www.comp.lancs.ac.uk/~njy/release/">Lancaster Filtering
-	Software</A>, version 2.1.&nbsp; A streaming MPEG video server and client.
+	<TT>Classes/ </TT>- Directory containing the Java classes used to control
+	the PIC.
       <LI>
-	<TT>UAString/</TT> - Our first test application.&nbsp; A client/server pair
-	that sends arbitrary strings over UDP and performs simple adaptations.
+	<TT>lib/</TT> - C code for the shared library needed for the Java classes.
       <LI>
-	<TT>udpXfr/</TT> - A simple file transfer application written in Perl.
+	<TT>IPcept.c</TT> - The main file implementing the PIC.
     </UL>
-  <LI>
-    <TT>Classes/util/</TT> - Utilities needed to run Panda.
-</UL>
-<P>
-A <TT>Classes/POC/</TT> directory might be created in the future to hold
-source code for the POC.
-<H3>
-  Setting Up Your Environment For Panda
-</H3>
-<P>
-To build and use Panda, your environment must be set correctly.&nbsp; This
-means having java in your PATH and correctly setting the environment variable
-CLASSPATH.
-<P>
-To run java, <TT>/usr/local/java/bin</TT> must be in your PATH.
-<P>
-The CLASSPATH environment variable must contain the path to several directories
-that contain java classes needed to run Panda.&nbsp; Because all of our Java
-code are in java packages that begin with <TT>FMG</TT>, we need to have a
-directory in our CLASSPATH that contains a subdirectory named
-<TT>FMG</TT>.&nbsp; Then the <TT>FMG</TT> directory must contain symlinks
-to the actual directories that contain the java classes
-(<TT>IPcept/Classes</TT> and <TT>Panda/Classes</TT>).
-<OL>
-  <LI>
-    <TT>cd ~/workdir</TT>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (You can use any directory)
-  <LI>
-    <TT>mkdir Classes</TT>
-  <LI>
-    <TT>cd Classes</TT>
-  <LI>
-    <TT>mkdir FMG</TT>
-  <LI>
-    <TT>cd FMG</TT>
-  <LI>
-    <TT>ln -s ~/IPcept/Classes IPcept</TT>
-  <LI>
-    <TT>ln -s ~/Panda/Classes Panda</TT>
-</OL>
-<P>
-Now, set your CLASSPATH to contain:
-<UL>
-  <LI>
-    <TT>/usr/local/java/lib/classes.zip</TT>
-  <LI>
-    <TT>~/workdir/Classes</TT>
-  <LI>
-    <TT>~/workdir/Panda/ants-1.2</TT>
-</UL>
-<P>
-By running:
-<PRE>setenv CLASSPATH /usr/local/java/lib/classes.zip:~/workdir/Classes:~/workdir/Panda/ants-1.2
-</PRE>
-<P>
-in the C shell or
-<PRE>CLASSPATH=/usr/local/java/lib/classes.zip:~/workdir/Classes:~/workdir/Panda/ants-1.2
-export CLASSPATH
-</PRE>
-<P>
-in the Bourne shell. &nbsp;
-<H3>
-  Compiling the Panda Source
-</H3>
-<P>
-You need to build the PIC, ANTS, Panda, and each application specific protocol.
-<H4>
-  Building the PIC
-</H4>
-<OL>
-  <LI>
-    <TT>cd ~/workdir/IPcept</TT>
-  <LI>
-    <TT>make</TT> &nbsp; &nbsp;(To make the kernel module)
-  <LI>
-    <TT>cd lib</TT>
-  <LI>
-    <TT>make</TT> &nbsp; &nbsp;(To make the shared library)
-  <LI>
-    <TT>make links</TT> &nbsp; (To make necessary symlinks)
-  <LI>
-    <TT>cd ../Classes</TT>
-  <LI>
-    <TT>make</TT> &nbsp; &nbsp;(To make the Java classes)
-</OL>
-<H4>
-  Building ANTS
-</H4>
-<OL>
-  <LI>
-    <TT>cd ~/workdir/Panda/ants-1.2</TT>
-  <LI>
-    <TT>make</TT> &nbsp; &nbsp;(To make ANTS)
-</OL>
-<H4>
-  Building Panda
-</H4>
-<OL>
-  <LI>
-    <TT>cd ~/workdir/Panda/Classes</TT>
-  <LI>
-    <TT>make</TT> &nbsp; &nbsp;(To make the PAC and base Panda Protocol)
-</OL>
-<H4>
-  Building Application Specific Protocols
-</H4>
-<OL>
-  <LI>
-    <TT>cd ~/workdir/&lt;protocol name&gt; </TT>&nbsp; (Where &lt;protocol
-    name&gt; is one of the subdirectories: &nbsp;LFS21, UAstring, udpXfr)
-  <LI>
-    <TT>make</TT> &nbsp; (To make the application specific protocol)
-</OL>
-<H2>
-  <A NAME="Sec4">4. Writing Adaptors in Panda</A>
-  <A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
-</H2>
-<P>
-Panda is built using the ANTS active network toolkit from MIT. &nbsp;Please
-read the documentation provided with ANTS before you begin coding. &nbsp;Be
-sure you are familiar with ANTS Capsules and have looked at the Capsule code
-for the sample applications (ping, etc). You will be creating a PandaProtocol,
-a PandaDataCapsule, and possibly many PandaAdaptorCapsule Classes for the
-application you want Panda to intercept.
-<P>
-Currently, we create one PandaProtocol for each application we want to run.
-&nbsp;The purpose of the PandaProtocol is to tell ANTS what Capsule/Adaptor
-types you will be using and to tell Panda what IP port number it should intercept
-in order to receive the applications data packets. &nbsp;Ideally, we would
-like for the protocol to be created dynamically,&nbsp;allowing us to choose
-what adaptors we want to use for the application session on-the-fly, but
-for now we just include in all adaptors we may wish to use in a static protocol.
-<P>
-PandaAdaptorCapsules are used to hold the all the code and methods related
-to one type of adaptation. The <TT>adapt()</TT> method is then used to run
-the adaptor on the payload. Adaptors in a Protocol are given unique integer
-identifiers.
-<P>
-The PandaDataCapsule holds the payload and other information needed, such
-as payload related data, or planning info. It is the only type of capsule
-that is sent over the active network. This class also maintains the mapping
-between adaptor classes and integer identifiers, sets up the
-environment/arguments for adaptors, and runs the adaptors.
-<H3>
-  Creating a New Application Specific PandaProtocol
-</H3>
-<P>
-First you need to gather some information about the application you wish
-to intercept and create a directory for the code.
-<UL>
-  <LI>
-    The port number that the client (receiving) application is listening on.
-    &nbsp;This is the port that Panda will intercept.
-  <LI>
-    Information about the structure of the data stream so you can write adaptors.
-  <LI>
-    An identifier for your application. &nbsp;This identifier will be used in
-    the names of classes for the application. &nbsp;For example, <TT>LFS</TT>
-    is the identifier for the Lancaster Filtering System, so the protocol for
-    this application is named <TT>ProtoLFS.</TT>
+    <P>
+      The Panda directory contains the ANTS code and Java classes that represent
+      the core of Panda:&nbsp; the PAC, POC, and the adaptor code. The Panda
+      subdirectories are organized as follows:
     <UL>
       <LI>
-	The Java code (should) live in
-	<TT>Panda/Classes/Protocols/&lt;ident&gt;</TT>, where
-	<TT>&lt;ident&gt;</TT> is the identifier for the application. This convention
-	will be used for the rest of this document.
+	<TT>ants-1.2/</TT> - The ANTS active network toolkit code.
       <LI>
-	The Java code should be in a package named
+	<TT>Classes/</TT> - Contains code for the PAC (Panda Adaptation Component),
+	POC, the base PandaProtocol, and base Panda Capsules.
+      <LI>
+	<TT>Classes/Protocols/</TT> - Directories containing code for all the application
+	specific protocols and adaptors.&nbsp; Currently this contains:
+	<UL>
+	  <LI>
+	    <TT>LFS21/</TT> - The
+	    <A HREF="http://www.comp.lancs.ac.uk/~njy/release/">Lancaster Filtering
+	      Software</A>, version 2.1.&nbsp; A streaming MPEG video server and client.
+	  <LI>
+	    <TT>UAString/</TT> - Our first test application.&nbsp; A client/server pair
+	    that sends arbitrary strings over UDP and performs simple adaptations.
+	  <LI>
+	    <TT>udpXfr/</TT> - A simple file transfer application written in Perl.
+	</UL>
+      <LI>
+	<TT>Classes/util/</TT> - Utilities needed to run Panda.
+    </UL>
+    <P>
+      A <TT>Classes/POC/</TT> directory might be created in the future to hold
+      source code for the POC.
+    <H3>
+      Setting Up Your Environment For Panda
+    </H3>
+    <P>
+      To build and use Panda, your environment must be set correctly.&nbsp; This
+      means having java in your PATH and correctly setting the environment variable
+      CLASSPATH.
+    <p>
+      <b>Update</b>: If java fails to run, saying it can't find some
+      system class (like java.lang.Thread), try putting the
+      full path to the classes.zip file in your CLASSPATH.
+      Then try setting JAVA_HOME to /usr/local/java.
+    <P>
+      To run java, <TT>/usr/local/java/bin</TT> must be in your PATH.
+    <P>
+      The CLASSPATH environment variable must contain the path to several directories
+      that contain java classes needed to run Panda.&nbsp; Because all of our Java
+      code are in java packages that begin with <TT>FMG</TT>, we need to have a
+      directory in our CLASSPATH that contains a subdirectory named
+      <TT>FMG</TT>.&nbsp; Then the <TT>FMG</TT> directory must contain symlinks
+      to the actual directories that contain the java classes
+      (<TT>IPcept/Classes</TT> and <TT>Panda/Classes</TT>).
+    <OL>
+      <LI>
+	<TT>cd ~/workdir</TT>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (You can use any directory)
+      <LI>
+	<TT>mkdir Classes</TT>
+      <LI>
+	<TT>cd Classes</TT>
+      <LI>
+	<TT>mkdir FMG</TT>
+      <LI>
+	<TT>cd FMG</TT>
+      <LI>
+	<TT>ln -s ~/IPcept/Classes IPcept</TT>
+      <LI>
+	<TT>ln -s ~/Panda/Classes Panda</TT>
+    </OL>
+    <P>
+      Now, set your CLASSPATH to contain:
+    <UL>
+      <LI>
+	<TT>/usr/local/java/lib/classes.zip</TT>
+      <LI>
+	<TT>~/workdir/Classes</TT>
+      <LI>
+	<TT>~/workdir/Panda/ants-1.2</TT>
+    </UL>
+    <P>
+      By running:
+    <PRE>setenv CLASSPATH /usr/local/java/lib/classes.zip:~/workdir/Classes:~/workdir/Panda/ants-1.2
+    </PRE>
+    <P>
+      in the C shell or
+    <PRE>CLASSPATH=/usr/local/java/lib/classes.zip:~/workdir/Classes:~/workdir/Panda/ants-1.2
+export CLASSPATH
+    </PRE>
+    <P>
+      in the Bourne shell. &nbsp;
+    <H3>
+      Compiling the Panda Source
+    </H3>
+    <P>
+      You need to build the PIC, ANTS, Panda, and each application specific protocol.
+    <H4>
+      Building the PIC
+    </H4>
+    <OL>
+      <LI>
+	<TT>cd ~/workdir/IPcept</TT>
+      <LI>
+	<TT>make</TT> &nbsp; &nbsp;(To make the kernel module)
+      <LI>
+	<TT>cd lib</TT>
+      <LI>
+	<TT>make</TT> &nbsp; &nbsp;(To make the shared library)
+      <LI>
+	<TT>make links</TT> &nbsp; (To make necessary symlinks)
+      <LI>
+	<TT>cd ../Classes</TT>
+      <LI>
+	<TT>make</TT> &nbsp; &nbsp;(To make the Java classes)
+    </OL>
+    <H4>
+      Building ANTS
+    </H4>
+    <OL>
+      <LI>
+	<TT>cd ~/workdir/Panda/ants-1.2</TT>
+      <LI>
+	<TT>make</TT> &nbsp; &nbsp;(To make ANTS)
+    </OL>
+    <H4>
+      Building Panda
+    </H4>
+    <OL>
+      <LI>
+	<TT>cd ~/workdir/Panda/Classes</TT>
+      <LI>
+	<TT>make</TT> &nbsp; &nbsp;(To make the PAC and base Panda Protocol)
+    </OL>
+    <H4>
+      Building Application Specific Protocols
+    </H4>
+    <OL>
+      <LI>
+	<TT>cd ~/workdir/&lt;protocol name&gt; </TT>&nbsp; (Where &lt;protocol
+	name&gt; is one of the subdirectories: &nbsp;LFS21, UAstring, udpXfr)
+      <LI>
+	<TT>make</TT> &nbsp; (To make the application specific protocol)
+    </OL>
+    <H2>
+      <A NAME="Sec4">4. Writing Adaptors in Panda</A>
+      <A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
+    </H2>
+    <P>
+      Panda is built using the ANTS active network toolkit from MIT. &nbsp;Please
+      read the documentation provided with ANTS before you begin coding. &nbsp;Be
+      sure you are familiar with ANTS Capsules and have looked at the Capsule code
+      for the sample applications (ping, etc). You will be creating a PandaProtocol,
+      a PandaDataCapsule, and possibly many PandaAdaptorCapsule Classes for the
+      application you want Panda to intercept.
+    <P>
+      Currently, we create one PandaProtocol for each application we want to run.
+      &nbsp;The purpose of the PandaProtocol is to tell ANTS what Capsule/Adaptor
+      types you will be using and to tell Panda what IP port number it should intercept
+      in order to receive the applications data packets. &nbsp;Ideally, we would
+      like for the protocol to be created dynamically,&nbsp;allowing us to choose
+      what adaptors we want to use for the application session on-the-fly, but
+      for now we just include in all adaptors we may wish to use in a static protocol.
+    <P>
+      PandaAdaptorCapsules are used to hold the all the code and methods related
+      to one type of adaptation. The <TT>adapt()</TT> method is then used to run
+      the adaptor on the payload. Adaptors in a Protocol are given unique integer
+      identifiers.
+    <P>
+      The PandaDataCapsule holds the payload and other information needed, such
+      as payload related data, or planning info. It is the only type of capsule
+      that is sent over the active network. This class also maintains the mapping
+      between adaptor classes and integer identifiers, sets up the
+      environment/arguments for adaptors, and runs the adaptors.
+    <H3>
+      Creating a New Application Specific PandaProtocol
+    </H3>
+    <P>
+      First you need to gather some information about the application you wish
+      to intercept and create a directory for the code.
+    <UL>
+      <LI>
+	The port number that the client (receiving) application is listening on.
+	&nbsp;This is the port that Panda will intercept.
+      <LI>
+	Information about the structure of the data stream so you can write adaptors.
+      <LI>
+	An identifier for your application. &nbsp;This identifier will be used in
+	the names of classes for the application. &nbsp;For example, <TT>LFS</TT>
+	is the identifier for the Lancaster Filtering System, so the protocol for
+	this application is named <TT>ProtoLFS.</TT>
+	<UL>
+	  <LI>
+	    The Java code (should) live in
+	    <TT>Panda/Classes/Protocols/&lt;ident&gt;</TT>, where
+	    <TT>&lt;ident&gt;</TT> is the identifier for the application. This convention
+	    will be used for the rest of this document.
+	  <LI>
+	    The Java code should be in a package named
+	    <TT>FMG.Panda.Protocols.&lt;ident&gt;</TT>
+	  <LI>
+	    Please note that some of the current application specific protocols were
+	    created before these guidelines were in place. &nbsp;They will be changed
+	    soon. Please follow this new convention.
+	</UL>
+    </UL>
+    <P>
+      In most client/server applications, the server port number is usually fixed
+      while the client port number changes. &nbsp;The client connects to the server
+      listening on a well known port number and tells the server what port number
+      the client is on. &nbsp;Unfortunately, this is the exact opposite of what
+      we want in Panda. &nbsp;In the future, we will have to fix Panda to understand
+      the application specific client/server port number negotiation. &nbsp;For
+      now, we have just modified the client to use a fixed port number.
+    <P>
+      The Protocol has two purposes: &nbsp;it tells ANTS what Capsule types you
+      will be using and tells Panda what port the client application port is listening
+      on. &nbsp;Here's a rough guideline for creating an application protocol:
+    <OL>
+      <LI>
+	The class is named <TT>Proto&lt;ident&gt;</TT>
+      <LI>
+	The file is named <TT>Proto&lt;ident&gt;.java</TT>
+      <LI>
+	The class should be in a <TT>package</TT> named
 	<TT>FMG.Panda.Protocols.&lt;ident&gt;</TT>
       <LI>
-	Please note that some of the current application specific protocols were
-	created before these guidelines were in place. &nbsp;They will be changed
-	soon. Please follow this new convention.
-    </UL>
-</UL>
-<P>
-In most client/server applications, the server port number is usually fixed
-while the client port number changes. &nbsp;The client connects to the server
-listening on a well known port number and tells the server what port number
-the client is on. &nbsp;Unfortunately, this is the exact opposite of what
-we want in Panda. &nbsp;In the future, we will have to fix Panda to understand
-the application specific client/server port number negotiation. &nbsp;For
-now, we have just modified the client to use a fixed port number.
-<P>
-The Protocol has two purposes: &nbsp;it tells ANTS what Capsule types you
-will be using and tells Panda what port the client application port is listening
-on. &nbsp;Here's a rough guideline for creating an application protocol:
-<OL>
-  <LI>
-    The class is named <TT>Proto&lt;ident&gt;</TT>
-  <LI>
-    The file is named <TT>Proto&lt;ident&gt;.java</TT>
-  <LI>
-    The class should be in a <TT>package</TT> named
-    <TT>FMG.Panda.Protocols.&lt;ident&gt;</TT>
-  <LI>
-    Needs to <TT>include</TT> <TT>FMG.Panda.*</TT> and <TT>ants.*</TT>
-  <LI>
-    Is subclassed from <TT>PandaProtocol</TT>
-  <LI>
-    Inside the default constructor <TT>Proto&lt;ident&gt;()</TT> you need to
-    call <TT>addCapsule()</TT> for each one of the capsule classes you will be
-    using, including the protocol class. &nbsp;You must always call
-    <TT>addCapsule()</TT> for classes <TT>FMG.Panda.PandaDataCapsule</TT> and
-    <TT>FMG.Panda.PandaAdaptorCapsule</TT>
-  <LI>
-    You need to create a <TT>protected</TT> function named
-    <TT>getAppIPPort_ProtoDep()</TT> that returns the client port number (an
-    <TT>int</TT> value).
-</OL>
-<P>
-Here's an example application specific&nbsp;Protocol class for application
-identifier&nbsp;LFS, named <TT>ProtoLFS</TT>: 
-  <HR>
-<PRE>package FMG.Panda.Protocols.LFS;	// Define the Package name
+	Needs to <TT>include</TT> <TT>FMG.Panda.*</TT> and <TT>ants.*</TT>
+      <LI>
+	Is subclassed from <TT>PandaProtocol</TT>
+      <LI>
+	Inside the default constructor <TT>Proto&lt;ident&gt;()</TT> you need to
+	call <TT>addCapsule()</TT> for each one of the capsule classes you will be
+	using, including the protocol class. &nbsp;You must always call
+	<TT>addCapsule()</TT> for classes <TT>FMG.Panda.PandaDataCapsule</TT> and
+	<TT>FMG.Panda.PandaAdaptorCapsule</TT>
+      <LI>
+	You need to create a <TT>protected</TT> function named
+	<TT>getAppIPPort_ProtoDep()</TT> that returns the client port number (an
+	<TT>int</TT> value).
+    </OL>
+    <P>
+      Here's an example application specific&nbsp;Protocol class for application
+      identifier&nbsp;LFS, named <TT>ProtoLFS</TT>: 
+    <HR>
+    <PRE>package FMG.Panda.Protocols.LFS;	// Define the Package name
 
 // Import the necessary classes
 import FMG.Panda.*;
@@ -454,75 +459,75 @@ public class ProtoLFS extends PandaProtocol {
         return applicationIPPort;
     }
 }<HR>
-</PRE>
-<H3>
-  Creating the application specific PandaDataCapsule class
-</H3>
-<P>
-PandaDataCapsules are the only capsule types that are sent across the Active
-Network. PandaDataCapsules hold the payload from the UDP packet, any other
-data/information (payload and plan related data), are responsible for
-communication to and from the Panda Application (the PAC), and execute adaptors
-on the payload.
-<P>
-Adaptors in Panda are identified by unique integers. &nbsp;PandaDataCapsule
-contains a method to provide a mapping between identifier number and Java
-class, and then run the adaptor.
-<P>
-In later versions of Panda, the PandaDataCapsule class may be used to correctly
-setup the environment/arguments to the Adaptors and also provide planning
-information to the Panda Application (the PAC).
-<P>
-Here's a rough guideline for creating an application specific PandaDataCapsule
-class:
-<OL>
-  <LI>
-    The class is named <TT>Proto&lt;ident&gt;DataCapsule</TT> &nbsp; (where
-    <TT>&lt;ident&gt;</TT> is the application identifier)
-  <LI>
-    The file is named <TT>Proto&lt;ident&gt;DataCapsule.java</TT>
-  <LI>
-    The class should be in a package named
-    <TT>FMG.Panda.Protocols.&lt;ident&gt;</TT>
-  <LI>
-    Needs to include <TT>FMG.Panda.*</TT> and <TT>ants.*</TT>
-  <LI>
-    Is subclasses from <TT>PandaDataCapsule</TT>
-</OL>
-<P>
-Needs to contain 2 <TT>final private byte[]</TT> fields that are used as
-Capsule identifiers in ANTS:
-<P>
-<TT>final private static byte[] MID =
-findMID("FMG.Panda.Protocols.&lt;ident&gt;.Proto&lt;ident&gt;DataCapsule");</TT>
-<BR>
-<TT>final private static byte[] PID =
-findPID("FMG.Panda.Protocols.&lt;ident&gt;.Proto&lt;ident&gt;DataCapsule");</TT>
-<P>
-Necessary methods:
-<P>
-<TT>protected byte[] pid() { return PID; }</TT><BR>
-This is needed by ANTS.
-<P>
-<TT>public int length();<BR>
-public Xdr encode();<BR>
-public Xdr decode();<BR>
-</TT>These are used by ANTS for serialization and deserialization of the
-Capsule. &nbsp;Make sure any additional data fields you need to keep are
-serialized and deserialized in these functions.
-<P>
-<TT>public ByteArray runAdaptorNumber(ByteArray data, int
-adaptorNum);</TT><BR>
-This is the function that maps adaptor integer identifiers to adaptor capsules
-and then runs the adaptor. &nbsp;<TT>data</TT> is the payload to run the
-adaptor on, <TT>adaptorNum</TT> is the identifier for the adaptor. &nbsp;Create
-an adaptor object of the correct class corresponding to the adaptor identifier,
-run the Adaptor using the <TT>runAdaptor()</TT> method, set the field
-<TT>data</TT> as the result of running the adaptor, and return <TT>data</TT>.
-<P>
-<TT>public Proto&lt;ident&gt;DataCapsule() { }</TT><BR>
-The default constructor.
-<PRE>
+  </PRE>
+    <H3>
+      Creating the application specific PandaDataCapsule class
+    </H3>
+    <P>
+      PandaDataCapsules are the only capsule types that are sent across the Active
+      Network. PandaDataCapsules hold the payload from the UDP packet, any other
+      data/information (payload and plan related data), are responsible for
+      communication to and from the Panda Application (the PAC), and execute adaptors
+      on the payload.
+    <P>
+      Adaptors in Panda are identified by unique integers. &nbsp;PandaDataCapsule
+      contains a method to provide a mapping between identifier number and Java
+      class, and then run the adaptor.
+    <P>
+      In later versions of Panda, the PandaDataCapsule class may be used to correctly
+      setup the environment/arguments to the Adaptors and also provide planning
+      information to the Panda Application (the PAC).
+    <P>
+      Here's a rough guideline for creating an application specific PandaDataCapsule
+      class:
+    <OL>
+      <LI>
+	The class is named <TT>Proto&lt;ident&gt;DataCapsule</TT> &nbsp; (where
+	<TT>&lt;ident&gt;</TT> is the application identifier)
+      <LI>
+	The file is named <TT>Proto&lt;ident&gt;DataCapsule.java</TT>
+      <LI>
+	The class should be in a package named
+	<TT>FMG.Panda.Protocols.&lt;ident&gt;</TT>
+      <LI>
+	Needs to include <TT>FMG.Panda.*</TT> and <TT>ants.*</TT>
+      <LI>
+	Is subclasses from <TT>PandaDataCapsule</TT>
+    </OL>
+    <P>
+      Needs to contain 2 <TT>final private byte[]</TT> fields that are used as
+      Capsule identifiers in ANTS:
+    <P>
+      <TT>final private static byte[] MID =
+	findMID("FMG.Panda.Protocols.&lt;ident&gt;.Proto&lt;ident&gt;DataCapsule");</TT>
+      <BR>
+      <TT>final private static byte[] PID =
+	findPID("FMG.Panda.Protocols.&lt;ident&gt;.Proto&lt;ident&gt;DataCapsule");</TT>
+    <P>
+      Necessary methods:
+    <P>
+      <TT>protected byte[] pid() { return PID; }</TT><BR>
+      This is needed by ANTS.
+    <P>
+      <TT>public int length();<BR>
+	public Xdr encode();<BR>
+	public Xdr decode();<BR>
+      </TT>These are used by ANTS for serialization and deserialization of the
+      Capsule. &nbsp;Make sure any additional data fields you need to keep are
+      serialized and deserialized in these functions.
+    <P>
+      <TT>public ByteArray runAdaptorNumber(ByteArray data, int
+	adaptorNum);</TT><BR>
+      This is the function that maps adaptor integer identifiers to adaptor capsules
+      and then runs the adaptor. &nbsp;<TT>data</TT> is the payload to run the
+      adaptor on, <TT>adaptorNum</TT> is the identifier for the adaptor. &nbsp;Create
+      an adaptor object of the correct class corresponding to the adaptor identifier,
+      run the Adaptor using the <TT>runAdaptor()</TT> method, set the field
+      <TT>data</TT> as the result of running the adaptor, and return <TT>data</TT>.
+    <P>
+      <TT>public Proto&lt;ident&gt;DataCapsule() { }</TT><BR>
+      The default constructor.
+    <PRE>
 public Proto&lt;ident&gt;DataCapsule(int destAntsAddr,
     short destAntsPort,
     int srcAntsAddr,
@@ -540,51 +545,51 @@ public Proto&lt;ident&gt;DataCapsule(int destAntsAddr,
         destIPAddr, destIPPort, srcIPAddr, srcIPPort,
         SID, planning, fromPA, data);
 }
-</PRE>
-<P>
-This is the "normal" constructor that is called. &nbsp;The arguments, which
-correspond to fields in the base <TT>PandaDataCapsule</TT> class are as follows:
-<P>
-<TT>destAntsAddr</TT><BR>
-The destination ANTS address.
-<P>
-<TT>destAntsPort</TT><BR>
-The destination ANTS port. &nbsp;This is usually the port number that the
-Panda Application (PAC) is listening on.
-<P>
-<TT>srcAntsAddr<BR>
-srcAntsPort</TT><BR>
-ANTS address and port of the Source Panda Application.
-<P>
-<TT>destIPAddr</TT><BR>
-The destination IP address, a dotted quad as a string. &nbsp;This makes it
-easier to used with class InetAddress
-<P>
-<TT>destIPPort</TT><BR>
-The destination IP port.
-<P>
-<TT>srcIPAddr<BR>
-srcIPPort<BR>
-</TT>The IP Address and Port number of the source. &nbsp;Same format as the
-destination IP addr/port.
-<P>
-<TT>SID</TT><BR>
-The Session ID for capsule.
-<P>
-<TT>planning</TT><BR>
-1 if is this a planning packet, 0 otherwise
-<P>
-<TT>fromPA</TT><BR>
-True if this capsule has just come from the Panda Application (PAC).
-&nbsp;Useful in evaluate() routine.
-<P>
-<TT>data</TT><BR>
-The payload. &nbsp;This is the same payload that was in the UDP packet.
-<P>
-Here's an example source file for the application specific DataCapsule, for
-application identifier <TT>LFS</TT>: 
-  <HR>
-<PRE>package FMG.Panda.Protocols.LFS;
+    </PRE>
+    <P>
+      This is the "normal" constructor that is called. &nbsp;The arguments, which
+      correspond to fields in the base <TT>PandaDataCapsule</TT> class are as follows:
+    <P>
+      <TT>destAntsAddr</TT><BR>
+      The destination ANTS address.
+    <P>
+      <TT>destAntsPort</TT><BR>
+      The destination ANTS port. &nbsp;This is usually the port number that the
+      Panda Application (PAC) is listening on.
+    <P>
+      <TT>srcAntsAddr<BR>
+	srcAntsPort</TT><BR>
+      ANTS address and port of the Source Panda Application.
+    <P>
+      <TT>destIPAddr</TT><BR>
+      The destination IP address, a dotted quad as a string. &nbsp;This makes it
+      easier to used with class InetAddress
+    <P>
+      <TT>destIPPort</TT><BR>
+      The destination IP port.
+    <P>
+      <TT>srcIPAddr<BR>
+	srcIPPort<BR>
+      </TT>The IP Address and Port number of the source. &nbsp;Same format as the
+      destination IP addr/port.
+    <P>
+      <TT>SID</TT><BR>
+      The Session ID for capsule.
+    <P>
+      <TT>planning</TT><BR>
+      1 if is this a planning packet, 0 otherwise
+    <P>
+      <TT>fromPA</TT><BR>
+      True if this capsule has just come from the Panda Application (PAC).
+      &nbsp;Useful in evaluate() routine.
+    <P>
+      <TT>data</TT><BR>
+      The payload. &nbsp;This is the same payload that was in the UDP packet.
+    <P>
+      Here's an example source file for the application specific DataCapsule, for
+      application identifier <TT>LFS</TT>: 
+    <HR>
+    <PRE>package FMG.Panda.Protocols.LFS;
 
 import FMG.Panda.*;
 import java.util.*;
@@ -664,57 +669,57 @@ SDataCapsule");
     }
 
 }
-</PRE>
-<P>
-  <HR>
-<H3>
-  Creating the Actual Adaptors
-</H3>
-<P>
-Panda Adaptor classes/capsules only have one purpose, to adapt the data.
-&nbsp;Panda Adaptor objects are created for use on the Node only; they do
-not get sent out over the Active Network even though they are ANTS capsules.
-&nbsp;Here's the guidelines for creating a new adaptor:
-<OL>
-  <LI>
-    The class may be named anything you want, but this name must correspond to
-    a unique number so the application specific DataCapsule knows what adaptor
-    class to create/use.
-  <LI>
-    The file is named <TT>&lt;classname&gt;.java</TT>
-  <LI>
-    The class should be in a <TT>package</TT> named
-    <TT>FMG.Panda.Protocols.&lt;ident&gt;</TT> &nbsp;(where
-    <TT>&lt;ident&gt;</TT> is the application identifier)
-  <LI>
-    Is subclassed from <TT>PandaAdaptorCapsule</TT>
-</OL>
-<P>
-Needs to contain 2 <TT>final private byte[]</TT> fields that are used as
-Capsule identifiers in ANTS:
-<P>
-<TT>final private static byte[] MID =
-findMID("FMG.Panda.Protocols.&lt;ident&gt;.&lt;class name&gt;");</TT> <BR>
-<TT>final private static byte[] PID =
-findPID("FMG.Panda.Protocols.&lt;ident&gt;.&lt;class name&gt;");</TT>
-<P>
-Necessary methods:
-<P>
-<TT>public ByteArray adapt()</TT><BR>
-This function is called to adapt the ByteArray field <TT>data</TT> (the payload
-of the UDP packet). After adapting the payload, it should set <TT>data</TT>
-to the new (adapted) payload and return <TT>data</TT>.
-<P>
-<TT>public &lt;classname&gt;(Node n) { super(n); }<BR>
-public &lt;classname&gt;(ByteArray D, Node n) { super(D, n); }</TT><BR>
-The constructors for class <TT>&lt;classname&gt;</TT>. &nbsp;<TT>D</TT> is
-the Data that will be adapted (the payload), <TT>n</TT> is the Node that
-this adaptor is running on.
-<P>
-Here's an example source file for adaptor class <TT>AdaptorCapsule1</TT>
-with application identifier <TT>LFS</TT>: 
-  <HR>
-<PRE>package FMG.Panda.Protocols.LFS;
+    </PRE>
+    <P>
+    <HR>
+    <H3>
+      Creating the Actual Adaptors
+    </H3>
+    <P>
+      Panda Adaptor classes/capsules only have one purpose, to adapt the data.
+      &nbsp;Panda Adaptor objects are created for use on the Node only; they do
+      not get sent out over the Active Network even though they are ANTS capsules.
+      &nbsp;Here's the guidelines for creating a new adaptor:
+    <OL>
+      <LI>
+	The class may be named anything you want, but this name must correspond to
+	a unique number so the application specific DataCapsule knows what adaptor
+	class to create/use.
+      <LI>
+	The file is named <TT>&lt;classname&gt;.java</TT>
+      <LI>
+	The class should be in a <TT>package</TT> named
+	<TT>FMG.Panda.Protocols.&lt;ident&gt;</TT> &nbsp;(where
+	<TT>&lt;ident&gt;</TT> is the application identifier)
+      <LI>
+	Is subclassed from <TT>PandaAdaptorCapsule</TT>
+    </OL>
+    <P>
+      Needs to contain 2 <TT>final private byte[]</TT> fields that are used as
+      Capsule identifiers in ANTS:
+    <P>
+      <TT>final private static byte[] MID =
+	findMID("FMG.Panda.Protocols.&lt;ident&gt;.&lt;class name&gt;");</TT> <BR>
+      <TT>final private static byte[] PID =
+	findPID("FMG.Panda.Protocols.&lt;ident&gt;.&lt;class name&gt;");</TT>
+    <P>
+      Necessary methods:
+    <P>
+      <TT>public ByteArray adapt()</TT><BR>
+      This function is called to adapt the ByteArray field <TT>data</TT> (the payload
+      of the UDP packet). After adapting the payload, it should set <TT>data</TT>
+      to the new (adapted) payload and return <TT>data</TT>.
+    <P>
+      <TT>public &lt;classname&gt;(Node n) { super(n); }<BR>
+	public &lt;classname&gt;(ByteArray D, Node n) { super(D, n); }</TT><BR>
+      The constructors for class <TT>&lt;classname&gt;</TT>. &nbsp;<TT>D</TT> is
+      the Data that will be adapted (the payload), <TT>n</TT> is the Node that
+      this adaptor is running on.
+    <P>
+      Here's an example source file for adaptor class <TT>AdaptorCapsule1</TT>
+      with application identifier <TT>LFS</TT>: 
+    <HR>
+    <PRE>package FMG.Panda.Protocols.LFS;
 
 import FMG.Panda.*;
 import ants.*;
@@ -738,37 +743,37 @@ public class AdaptorCapsule1
     public AdaptorCapsule1(Node n) { super(n); };
     public AdaptorCapsule1(ByteArray D, Node n) { super(D, n); }
 }
-</PRE>
-<P>
-  <HR>
-<H3>
-  Compiling your new Panda code
-</H3>
-<P>
-Unfortunately, we still have not settled on a way to build the code. &nbsp;You
-may either call <TT>javac</TT> on all your source files, or borrow one of
-the Makefiles from the other protocols and adapt it for your source (preferred
-method for now).
-<H3>
-  Getting ready to run your new code
-</H3>
-<P>
-To run your code, you need to create 3 files, <TT>Panda.start</TT> ,
-<TT>Panda.config</TT> , and <TT>Panda.routes</TT>.
-<P>
-Panda needs to run as root in order to intercept UDP messages. Because sudo
-sets a clean environment when running any program as root, it is difficult
-to call java from sudo. For this reason, the file
-<TT>Panda/Classes/util/run</TT> was created. &nbsp;I use this script in place
-of calling &nbsp;<TT>java</TT> when I need java to run as root using sudo.
-&nbsp;This shell script sets the environment variables needed to run java,
-and then runs java with the arguments you've given it. You'll need to modify
-it to set the environment variable correctly for you.
-<P>
-<TT>Panda.config</TT> is the ANTS configuration file. Here's a sample
-Panda.config file that creates 3 nodes: 
-  <HR>
-<PRE>node 18.31.12.1 -routes Panda.routes
+    </PRE>
+    <P>
+    <HR>
+    <H3>
+      Compiling your new Panda code
+    </H3>
+    <P>
+      Unfortunately, we still have not settled on a way to build the code. &nbsp;You
+      may either call <TT>javac</TT> on all your source files, or borrow one of
+      the Makefiles from the other protocols and adapt it for your source (preferred
+      method for now).
+    <H3>
+      Getting ready to run your new code
+    </H3>
+    <P>
+      To run your code, you need to create 3 files, <TT>Panda.start</TT> ,
+      <TT>Panda.config</TT> , and <TT>Panda.routes</TT>.
+    <P>
+      Panda needs to run as root in order to intercept UDP messages. Because sudo
+      sets a clean environment when running any program as root, it is difficult
+      to call java from sudo. For this reason, the file
+      <TT>Panda/Classes/util/run</TT> was created. &nbsp;I use this script in place
+      of calling &nbsp;<TT>java</TT> when I need java to run as root using sudo.
+      &nbsp;This shell script sets the environment variables needed to run java,
+      and then runs java with the arguments you've given it. You'll need to modify
+      it to set the environment variable correctly for you.
+    <P>
+      <TT>Panda.config</TT> is the ANTS configuration file. Here's a sample
+      Panda.config file that creates 3 nodes: 
+    <HR>
+    <PRE>node 18.31.12.1 -routes Panda.routes
 channel 18.31.12.1 localhost:8001 -log 127
 application 18.31.12.1 FMG.Panda.PA -numAdapts 1 -adaptSeq '1' -doProxy true -protocolName LFS.ProtoLFS
 manager 18.31.12.1 -gui true -log 255
@@ -785,109 +790,116 @@ manager 131.179.192.155 -gui true -log 255
 
 connect 18.31.12.1 18.31.12.2
 connect 18.31.12.2 131.179.192.155
-</PRE>
-<P>
-  <HR>
-<TT>node &lt;node address&gt; -routes Panda.routes</TT><BR>
-node creates a new node. &nbsp;&lt;node address&gt; is the ANTS address of
-the node. For Panda, we use the IP address as the node address UNLESS we
-are running multiple Panda nodes on the same physical node.
-<P>
-<TT>channel &lt;node address&gt; localhost:8001 -log 127</TT><BR>
-channel maps a node address to a real UDP hostname:port pair, and gives a
-log level. In this example, the panda node specified in &lt;node address&gt;
-will be listening on localhost:8001
-<P>
-<TT>application &lt;node address&gt; FMG.Panda.PA -numAdapts &lt;num
-adapts&gt; -adaptSeq &lt;sequence&gt; -doProxy true -protocolName &lt;protocol
-name&gt;</TT><BR>
-<TT>application</TT> tells ANTS what application will be running on the node
-with &lt;node address&gt; and gives the application arguments. For Panda,
-the application will always be <TT>FMG.Panda.PA</TT><BR>
-<TT>-numAdapts &lt;num adapts&gt;</TT> tells Panda that there will be &lt;num
-adapt&gt; adaptors run on this node.<BR>
-<TT>-adaptSeq &lt;sequence&gt;</TT>, is a comma separated list of integers
-corresponding to the adaptor classes that should be run on this node, in
-order, for the protocol name. The number of adaptors in this sequence should
-correspond to the number you specified in the <TT>-numAdapts</TT> argument<BR>
-<TT>-doProxy true</TT> tells Panda that it should intercept an application,
-use this on the node that is running the legacy application.<BR>
-<TT>-protocolName &lt;protocol name&gt;</TT> gives the name of the protocol
-that will be run on this node. Do not include "FMG.Panda.Protocols" in this
-name. In the above config file, we are running <TT>LFS.ProtoLFS</TT>
-<P>
-<TT>manager &lt;node address&gt; -gui true -log 255</TT><BR>
-This tells ANTS that the node &lt;node address&gt; will be using a GUI and
-gives a logging level.
-<P>
-<TT>connect &lt;node1&gt; &lt;node2&gt;</TT><BR>
-This command creates a connection between ANTS node1 and ANTS node2.
-<P>
-<TT>Panda.routes</TT> is a file generated by the "makeroutes" program supplied
-in ANTS. Whenever you change your <TT>Panda.config</TT> file, you should
-rebuild your <TT>Panda.routes</TT> file. Do this by running on the command
-line:
-<PRE>Panda/ants-1.2/runs/makeroutes -route &lt; Panda.config &gt; Panda.routes
-</PRE>
-<P>
-<TT>Panda.start</TT> is a simple shell script to start the Panda node(s).
-It is less useful when you are running on multiple (physical) nodes unless
-you create 3 different versions of it. &nbsp;Here's a sample line from
-<TT>Panda.start</TT>:
-<P>
-<TT>run ants.ConfigurationManager Panda.config 18.31.12.2</TT>
-<P>
-This uses the <TT>run</TT> script to start a java ANTS node.
-&nbsp;<TT>Panda.config</TT> is the configuration file, and the node you are
-starting has the (ANTS) address <TT>18.31.12.2</TT>
-<H2>
-  <A NAME="Sec5">5. Running Panda</A>
-  <A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
-</H2>
-<P>
-You first need to load the kernel module, the PIC, on all machines you intend
-to run Panda on. do this by running:
-<UL>
-  <LI>
-    <TT>cd IPcept/</TT>
-  <LI>
-    <TT>make start</TT> &nbsp; (as root)
-</UL>
-<P>
-In this directory, you can also do a <TT>make stop</TT> to stop and unload
-the kernel module. It might not work though, because there may be some open
-sockets. It still doesn't stop as easily as it should, but I'll get around
-to fixing this real soon :)
-<P>
-Now, if your code works correctly, you should do for each node running Panda:
-<UL>
-  <LI>
-    <TT>cd Panda/Classes/Protocols/LFS/</TT> &nbsp; (Where LFS is you're application
-    identifier)
-  <LI>
-    <TT>sudo Panda.start</TT>
-</UL>
-<P>
-After Panda starts up, you should see a window for the node. At this point,
-you can run the legacy application on one of the machines you specified
-<TT>-doProxy true</TT> in the <TT>Panda.config</TT> file.
-<P>
-If your application is outputting data, Panda should be intercepting the
-data, and the count of packets in the window should increase.
-<H2>
-  <A NAME="Sec6">6. Problems</A>
-  <A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
-</H2>
-<P>
-Please let me know if you have any problems running Panda or if you have
-any comments/questions regarding this document. My email address is on
-the bottom of this document.
-<P>
-  <HR>
-Last Modified:  Thu Dec 17 12:55:44 PST 1998
-<P>
-<A HREF="http://fmg-www.cs.ucla.edu/ferreria/">Vincent Ferreria</A><BR>
-<ADDRESS>
-  <A HREF="mailto:ferreria@cs.ucla.edu">ferreria@cs.ucla.edu</A>
-</ADDRESS>
-</BODY></HTML>
+    </PRE>
+    <P>
+    <HR>
+    <TT>node &lt;node address&gt; -routes Panda.routes</TT><BR>
+    node creates a new node. &nbsp;&lt;node address&gt; is the ANTS address of
+    the node. For Panda, we use the IP address as the node address UNLESS we
+    are running multiple Panda nodes on the same physical node.
+    <P>
+      <TT>channel &lt;node address&gt; localhost:8001 -log 127</TT><BR>
+      channel maps a node address to a real UDP hostname:port pair, and gives a
+      log level. In this example, the panda node specified in &lt;node address&gt;
+      will be listening on localhost:8001
+    <P>
+      <TT>application &lt;node address&gt; FMG.Panda.PA -numAdapts &lt;num
+	adapts&gt; -adaptSeq &lt;sequence&gt; -doProxy true -protocolName &lt;protocol
+	name&gt;</TT><BR>
+      <TT>application</TT> tells ANTS what application will be running on the node
+      with &lt;node address&gt; and gives the application arguments. For Panda,
+      the application will always be <TT>FMG.Panda.PA</TT><BR>
+      <TT>-numAdapts &lt;num adapts&gt;</TT> tells Panda that there will be &lt;num
+      adapt&gt; adaptors run on this node.<BR>
+      <TT>-adaptSeq &lt;sequence&gt;</TT>, is a comma separated list of integers
+      corresponding to the adaptor classes that should be run on this node, in
+      order, for the protocol name. The number of adaptors in this sequence should
+      correspond to the number you specified in the <TT>-numAdapts</TT> argument<BR>
+      <TT>-doProxy true</TT> tells Panda that it should intercept an application,
+      use this on the node that is running the legacy application.<BR>
+      <TT>-protocolName &lt;protocol name&gt;</TT> gives the name of the protocol
+      that will be run on this node. Do not include "FMG.Panda.Protocols" in this
+      name. In the above config file, we are running <TT>LFS.ProtoLFS</TT>
+    <P>
+      <TT>manager &lt;node address&gt; -gui true -log 255</TT><BR>
+      This tells ANTS that the node &lt;node address&gt; will be using a GUI and
+      gives a logging level.
+    <P>
+      <TT>connect &lt;node1&gt; &lt;node2&gt;</TT><BR>
+      This command creates a connection between ANTS node1 and ANTS node2.
+    <P>
+      <TT>Panda.routes</TT> is a file generated by the "makeroutes" program supplied
+      in ANTS. Whenever you change your <TT>Panda.config</TT> file, you should
+      rebuild your <TT>Panda.routes</TT> file. Do this by running on the command
+      line:
+    <PRE>Panda/ants-1.2/runs/makeroutes -route &lt; Panda.config &gt; Panda.routes
+    </PRE>
+    <P>
+      <TT>Panda.start</TT> is a simple shell script to start the Panda node(s).
+      It is less useful when you are running on multiple (physical) nodes unless
+      you create 3 different versions of it. &nbsp;Here's a sample line from
+      <TT>Panda.start</TT>:
+    <P>
+      <TT>run ants.ConfigurationManager Panda.config 18.31.12.2</TT>
+    <P>
+      This uses the <TT>run</TT> script to start a java ANTS node.
+      &nbsp;<TT>Panda.config</TT> is the configuration file, and the node you are
+      starting has the (ANTS) address <TT>18.31.12.2</TT>
+    <H2>
+      <A NAME="Sec5">5. Running Panda</A>
+      <A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
+    </H2>
+    <P>
+      You first need to load the kernel module, the PIC, on all machines you intend
+      to run Panda on. do this by running:
+    <UL>
+      <LI>
+	<TT>cd IPcept/</TT>
+      <LI>
+	<TT>make start</TT> &nbsp; (as root)
+    </UL>
+    <P>
+      In this directory, you can also do a <TT>make stop</TT> to stop and unload
+      the kernel module. It might not work though, because there may be some open
+      sockets. It still doesn't stop as easily as it should, but I'll get around
+      to fixing this real soon :)
+    <P>
+      Now, if your code works correctly, you should do for each node running Panda:
+    <UL>
+      <LI>
+	<TT>cd Panda/Classes/Protocols/LFS/</TT> &nbsp; (Where LFS is you're application
+	identifier)
+      <LI>
+	<TT>sudo Panda.start</TT>
+    </UL>
+    <P>
+      After Panda starts up, you should see a window for the node. At this point,
+      you can run the legacy application on one of the machines you specified
+      <TT>-doProxy true</TT> in the <TT>Panda.config</TT> file.
+    <P>
+      If your application is outputting data, Panda should be intercepting the
+      data, and the count of packets in the window should increase.
+    <H2>
+      <A NAME="Sec6">6. Problems</A>
+      <A HREF="#Top"><SMALL><SMALL>(Top)</SMALL></SMALL></A>
+    </H2>
+    <P>
+      Please let me know if you have any problems running Panda or if you have
+      any comments/questions regarding this document. My email address is on
+      the bottom of this document.
+    <P>
+      
+      <!-- Vince's Standard Footer -->
+      <br clear="all"><hr>
+    <a href="/ferreria/">Home</a> |
+    <a href="/ferreria/site-map.html">Map</a> |
+    <a href="/ferreria/site-history.html">History</a> |
+    <a href="/ferreria/Excite/AT-Vincent_Ferreria_s_Homepagequery.html">Search</a>
+    <br><p>
+      
+    <address><a href="mailto:ferreria@cs.ucla.edu">ferreria@cs.ucla.edu</a></address>
+    <!-- hhmts start -->
+Last modified: Tue Jul 20 11:00:41 PDT 1999
+<!-- hhmts end -->
+  </body>
+</html>
