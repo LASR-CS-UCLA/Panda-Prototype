@@ -1,5 +1,5 @@
 /* 
- *  $Id: Node.java,v 1.4 1999/07/13 19:08:04 ferreria Exp $
+ *  $Id: Node.java,v 1.5 1999/07/27 23:41:05 kaimin Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -277,7 +277,7 @@ public class Node
       ((Application)clients.get(new Integer(d))).receive(c);
       return true;
     }
-    System.out.println("Application is not found on Node");
+    System.out.println("Application is not found on Node at port " + d);
     return false;
   }
 
