@@ -31,5 +31,12 @@ public class Prototftp extends PandaProtocol {
     protected int getAppIPPort_ProtoDep() {
         return applicationIPPort;
     }
-    
+
+    protected int getAppIPPort_ProtoDep(PandaDataCapsule cap) {
+        return cap.srcIPPort;
+    }
+
+    protected int getAppReqIPPort_ProtoDep() {
+        return applicationIPPort;
+    }
 }

@@ -3,16 +3,10 @@
 set HOST = `hostname`
 set IPADDR = `grep -i $HOST /etc/hosts | grep -v -- '-wl' | awk '{ print $1}'`
 
-rm -f receiver *.log
-
-if ($IPADDR == "131.179.192.154" ) then
-    run ants.ConfigurationManager Panda.multi-node.config 131.179.192.154
+if ($IPADDR == "131.179.192.155" ) then
+    run ants.ConfigurationManager Panda.multi-node.config 131.179.192.155
 endif
 
-if ($IPADDR == "131.179.192.149" ) then
-    run ants.ConfigurationManager Panda.multi-node.config 131.179.192.149
-endif
-
-if ($IPADDR == "131.179.192.146" ) then
-    run ants.ConfigurationManager Panda.multi-node.config 131.179.192.146
+if ($IPADDR == "131.179.192.158" ) then
+    run ants.ConfigurationManager Panda.multi-node.config 131.179.192.158
 endif
