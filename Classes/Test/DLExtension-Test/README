@@ -1,3 +1,6 @@
+This is Vince's internal test.  DON'T ANYBODY ELSE RUN THIS!
+
+
 This test will try to dynamically load a method on node 3
 and then send out a capsule to run the method on that node.
 
