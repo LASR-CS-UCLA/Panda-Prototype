@@ -38,9 +38,8 @@ int B_TYPE = 3;
 #define picHeader_B	7
 
 /* Start codes. */
-#define EXT_START_CODE 0xb5
-#define USER_START_CODE 0xb2
-
+int EXT_START_CODE = 0xb5;
+int USER_START_CODE = 0xb2;
 
 int frame_size, block_adj, dest_size;
 int MONO, Q_FACTOR,SCALE,SINCLAIR, DEMO, DROPPING, DROP_FACTOR, SMOOTHING;
@@ -50,75 +49,66 @@ int box_x, box_y, box_dx, box_dy;
 int seq_header_size, gop_header_size;
 int no_of_lines, pels_per_line, pel_as_ratio, pict_rate, bit_rate, VBV_buffer_size, no_of_mcus, mcu_no;
 int slice_no, stuffing, MB_quant, pict_number,SLICE_quant,NEW_quant;
-long int bits_total, pairs_total, lum_total, chrom_total;
+long int pairs_total, lum_total, chrom_total;
 
 struct RLentry RLtable[6][64]; /* 6 blocks per macro-block */
 
-char *filters[] = {"err","err","err","err","err","err","err","err","err","err","err","CONREQ","FILTREQ","err","CONFIRM","DROP_BP","DROP_B","FULL","LOW_PASS", "RE_QUANT","COL_RED","TRANS_CODE","RATE","SMOOTH","FULL","RESET"};
-
-
-#define PUT_NEXT_N(out,bit_offset,number,N)					\
-{									\
-int temp, offset,mask;							\
-\
-offset=(bit_offset);							\
-\
-mask= 0xff<<(8-(offset));	      					\
-temp= (number)<<(24-(N));						\
-\
-out_buffer[(out)]=((out_buffer[(out)] & mask) | (temp>>(16+offset))); \
-out_buffer[(out)+1]=(temp & (0xff0000>>(8-offset)))>>(8+offset);	\
-out_buffer[(out)+2]=(temp & (0xff00>>(8-offset)))>>offset;		\
-out_buffer[(out)+3]=(temp & (0x00ff>>(8-offset)))<< (8-offset);		\
-\
-bit_offset=(bit_offset)+(N);						\
-if ((bit_offset)>7) {							\
-out+= (bit_offset)/8;						\
-bit_offset=(bit_offset)%8;						\
-}							 		\
+void PUT_NEXT_N(int *out, int *bit_offset, int number, int N)
+{
+    int temp, offset, mask;
+    
+    offset = *bit_offset;
+    mask = 0xff << (8 - offset);
+    temp = number << (24 - N);
+    
+    out_buffer[(*out)] = ((out_buffer[*out] & mask) | (temp >> (16 + offset)));
+    out_buffer[(*out)+1] = (temp & (0xff0000 >> (8 - offset))) >> (8 + offset);
+    out_buffer[(*out)+2] = (temp & (0xff00 >> (8 - offset))) >> offset;
+    out_buffer[(*out)+3] = (temp & (0x00ff >> (8 - offset))) << (8 - offset);
+    
+    *bit_offset = *bit_offset + N;
+    
+    if (*bit_offset > 7) {
+        *out += (*bit_offset) / 8;
+        *bit_offset = (*bit_offset) % 8;
+    }
 }						
 
 
-#define GET_NEXT_N(in,bit_offset,N,result)    \
-{									\
-int  b, c, d, e, offset;						\
-\
-offset = (bit_offset);						\
-\
-\
-b=in_buffer[(in)];							\
-c=in_buffer[(in)+1];							\
-d=in_buffer[(in)+2];							\
-e=in_buffer[(in)+3];							\
-\
-bit_offset=bit_offset+(N);						\
-\
-if ((bit_offset)>7) {							\
-in=(in)+ (bit_offset)/8;						\
-bit_offset=(bit_offset)%8;						\
-}									\
-									\
-result =(((b & (0xff>>offset))<<(8+offset))+			        \
-(((int)c)<<offset)	                              	\
-+ ((d>>(8-offset)) & (0xff>>(8-offset)))) >> (16-(N));   \
+void GET_NEXT_N(int *in, int *bit_offset, int N, int *result)
+{
+    int  b, c, d, e, offset;
+    offset = *bit_offset;
+    
+    b = in_buffer[(*in)];
+    c = in_buffer[(*in)+1];
+    d = in_buffer[(*in)+2];
+    e = in_buffer[(*in)+3];
+    
+    *bit_offset = *bit_offset + N;
+    
+    if (*bit_offset > 7) {
+        *in = *in+ (*bit_offset) / 8;
+        *bit_offset = (*bit_offset) % 8;
+    }
+    
+    *result = (((b & (0xff >> offset)) << (8 + offset)) + (c << offset)
+        + ((d >> (8 - offset)) & (0xff >> (8 - offset)))) >> (16-N);
 }
 
 
-#define SHOW_NEXT_N(in,bit_offset,N,result)    \
-{									\
-int  b, c, d, e, offset;						\
-\
-offset = (bit_offset);						\
-\
-\
-b=in_buffer[(in)];							\
-c=in_buffer[(in)+1];							\
-d=in_buffer[(in)+2];							\
-e=in_buffer[(in)+3];							\
-\
-result =(((b & (0xff>>offset))<<(8+offset))+			        \
-(((int)c)<<offset)	                              	\
-+ ((d>>(8-offset)) & (0xff>>(8-offset))))>>(16-(N));   \
+void SHOW_NEXT_N(int in, int bit_offset, int N, int *result)
+{
+    int  b, c, d, e, offset;
+    
+    offset = bit_offset;
+    b = in_buffer[in];
+    c = in_buffer[in + 1];
+    d = in_buffer[in + 2];
+    e = in_buffer[in + 3];
+    
+    *result = (((b & (0xff >> offset)) << (8 + offset))
+        + (c << offset) + ((d>>(8-offset)) & (0xff >> (8 - offset)))) >> (16 - N);
 }
 
 void rewindN(int *in_index, int *in_offset,int N)
@@ -167,8 +157,8 @@ void copySeqHeader(int header_size)
     off=0;
     in_index= head_size+5;
     
-    GET_NEXT_N(in_index,off,12,pels_per_line);
-    GET_NEXT_N(in_index,off,12,no_of_lines);
+    GET_NEXT_N(&in_index, &off, 12, &pels_per_line);
+    GET_NEXT_N(&in_index, &off, 12, &no_of_lines);
     
     seq_header_size=header_size; 
     memcpy(seq_buffer,in_buffer,header_size);
@@ -217,30 +207,30 @@ void copySliceHeader(int *in_index, int *in_off, int *out_index, int *out_off)
     
     
     /* get quantizer scale */
-    GET_NEXT_N(*in_index,*in_off,5,SLICE_quant);
+    GET_NEXT_N(in_index, in_off, 5, &SLICE_quant);
     if (SCALE==1) {
         quantizer = SLICE_quant+NEW_quant;
         if (quantizer>31)
             quantizer=31;
         /* write new quantizer scale */
-        PUT_NEXT_N(*out_index,*out_off,(quantizer),5);
+        PUT_NEXT_N(out_index, out_off, quantizer, 5);
     } else {
         /* write quantizer scale */
-        PUT_NEXT_N(*out_index,*out_off,SLICE_quant,5);
+        PUT_NEXT_N(out_index, out_off, SLICE_quant, 5);
     }
     
     
     /* check for extra bit slice */
-    GET_NEXT_N(*in_index,*in_off,1,extra);
-    PUT_NEXT_N(*out_index, *out_off,extra,1);
+    GET_NEXT_N(in_index, in_off, 1, &extra);
+    PUT_NEXT_N(out_index, out_off, extra, 1);
     
     while (extra==1) {
         /* copy extra info field   */
-        GET_NEXT_N(*in_index,*in_off,8,x_info);
-        PUT_NEXT_N(*out_index, *out_off,x_info,8);
+        GET_NEXT_N(in_index, in_off, 8, &x_info);
+        PUT_NEXT_N(out_index, out_off, x_info, 8);
         
-        GET_NEXT_N(*in_index,*in_off,1,extra);
-        PUT_NEXT_N(*out_index, *out_off,extra,1);
+        GET_NEXT_N(in_index, in_off, 1, &extra);
+        PUT_NEXT_N(out_index, out_off, extra, 1);
     }
 }
 
@@ -338,32 +328,32 @@ int decodeMacroBlock(int *in_index, int *bit_offset)
     int blockno, component, RSno, run, level,size, total_run;
     int stuff, lcode, code;
  
-    SHOW_NEXT_N(*in_index,*bit_offset,11,stuff);
+    SHOW_NEXT_N(*in_index, *bit_offset, 11, &stuff);
 
     while (stuff==0x0f) {
-        GET_NEXT_N(*in_index,*bit_offset,11,stuff);
+        GET_NEXT_N(in_index, bit_offset, 11, &stuff);
         stuffing++;
-        SHOW_NEXT_N(*in_index,*bit_offset,11,stuff);
+        SHOW_NEXT_N(*in_index, *bit_offset, 11, &stuff);
     }
 
     /* get macro block address increment */
-    GET_NEXT_N(*in_index,*bit_offset,1,code);
+    GET_NEXT_N(in_index, bit_offset, 1, &code);
 
     if (code!=1) {
         return -1;
     }
 
     /*get macro block type */
-    GET_NEXT_N(*in_index,*bit_offset,1,code);
+    GET_NEXT_N(in_index, bit_offset, 1, &code);
  
     if (code == 0) {
         /* macroblock_quant */
-        GET_NEXT_N(*in_index,*bit_offset,1,code);
+        GET_NEXT_N(in_index, bit_offset, 1, &code);
         if (code !=1 ) {
             return -1;
 	}
         /* get quantizer scale */
-        GET_NEXT_N(*in_index,*bit_offset,5,MB_quant);
+        GET_NEXT_N(in_index, bit_offset, 5, &MB_quant);
     }
 
     component=0;
@@ -380,38 +370,38 @@ int decodeMacroBlock(int *in_index, int *bit_offset)
                 if (component==0) {
                     /* luminance */
                     /* get dc_lum size */
-                    GET_NEXT_N(*in_index,*bit_offset,7,code);
+                    GET_NEXT_N(in_index, bit_offset, 7, &code);
                     run=RLtable[blockno][RSno].run=0;
                     level=RLtable[blockno][RSno].level=DC_lum_quick[code][0];
                     size=RLtable[blockno][RSno].length=DC_lum_quick[code][1];
                     rewindN(in_index,bit_offset,(7-size));
 		  
                     if (level !=0) {
-                        SHOW_NEXT_N(*in_index,*bit_offset,1,code);
+                        SHOW_NEXT_N(*in_index, *bit_offset, 1, &code);
                         if (code==1) {
-                            GET_NEXT_N(*in_index,*bit_offset,level,code);
+                            GET_NEXT_N(in_index, bit_offset, level, &code);
                             level=RLtable[blockno][RSno].level=code;
 			} else {
-                            GET_NEXT_N(*in_index,*bit_offset,level,code);
+                            GET_NEXT_N(in_index, bit_offset, level, &code);
                             level=RLtable[blockno][RSno].level=(1-((0x1)<<level)+code);
 			}
 		    }
 		} else {
                     /* chrominance */
                     /* get dc_chrom size */
-                    GET_NEXT_N(*in_index,*bit_offset,8,code); 
+                    GET_NEXT_N(in_index, bit_offset, 8, &code); 
                     run=RLtable[blockno][RSno].run=0;
                     level=RLtable[blockno][RSno].level=DC_chrom_quick[code][0]; 
                     size=RLtable[blockno][RSno].length=DC_chrom_quick[code][1];
                     rewindN(in_index,bit_offset,(8-size));
 		  
                     if (level !=0) {
-                        SHOW_NEXT_N(*in_index,*bit_offset,1,code);
+                        SHOW_NEXT_N(*in_index, *bit_offset, 1, &code);
                         if (code==1) {
-                            GET_NEXT_N(*in_index,*bit_offset,level,code);
+                            GET_NEXT_N(in_index, bit_offset, level, &code);
                             level=RLtable[blockno][RSno].level=code;
 			} else {
-                            GET_NEXT_N(*in_index,*bit_offset,level,code);
+                            GET_NEXT_N(in_index, bit_offset, level, &code);
                             level=RLtable[blockno][RSno].level=(1-((0x1)<<level)+code);
 			}
 		    }
@@ -419,7 +409,7 @@ int decodeMacroBlock(int *in_index, int *bit_offset)
 	      
 	    } else {
 		/* AC component */
-                GET_NEXT_N(*in_index,*bit_offset,9,code);
+                GET_NEXT_N(in_index, bit_offset, 9, &code);
 
                 if (code>7) {
                     run=RLtable[blockno][RSno].run=quick9[code].run;
@@ -432,15 +422,15 @@ int decodeMacroBlock(int *in_index, int *bit_offset)
 		    }
 		  
                     if ((run==-1) && (level==-1)) { /* escape sequence */
-                        GET_NEXT_N(*in_index,*bit_offset,6,code);
+                        GET_NEXT_N(in_index, bit_offset, 6, &code);
                         run=RLtable[blockno][RSno].run=code;
-                        GET_NEXT_N(*in_index,*bit_offset,8,code);
+                        GET_NEXT_N(in_index, bit_offset, 8, &code);
 		      
                         if (code==0) {
-                            GET_NEXT_N(*in_index,*bit_offset,8,code);
+                            GET_NEXT_N(in_index, bit_offset, 8, &code);
                             level=RLtable[blockno][RSno].level=code;
 			} else if (code==128) {
-                            GET_NEXT_N(*in_index,*bit_offset,8,code);
+                            GET_NEXT_N(in_index, bit_offset, 8, &code);
                             level=RLtable[blockno][RSno].level=code-256;
                         } else if (code>128) {
                             level=RLtable[blockno][RSno].level=code-256;
@@ -451,7 +441,7 @@ int decodeMacroBlock(int *in_index, int *bit_offset)
                     
 		} else {
                     code<<=8;
-                    GET_NEXT_N(*in_index,*bit_offset,8,lcode);
+                    GET_NEXT_N(in_index, bit_offset, 8, &lcode);
                     code = ((code | lcode) & 0x7fff);
                     run=RLtable[blockno][RSno].run=quick15[code].run;
                     level=RLtable[blockno][RSno].level=quick15[code].level;
@@ -478,28 +468,28 @@ void encodeMacroBlock(int *out_index, int *bit_offset)
 
     /* replicate any MB stuffing */
     for (stuff_loop=0; stuff_loop<stuffing; stuff_loop++) {
-        PUT_NEXT_N(*out_index,*bit_offset,0x0f,11);
+        PUT_NEXT_N(out_index, bit_offset, 0x0f, 11);
     }
     /* set macro block address increment to 1 */
-    PUT_NEXT_N(*out_index,*bit_offset,1,1);
+    PUT_NEXT_N(out_index, bit_offset, 1, 1);
 
     /* macro block type */
     if (MB_quant !=0) { /* MB quant type */
         /* write type */
-        PUT_NEXT_N(*out_index,*bit_offset,1,2);
+        PUT_NEXT_N(out_index, bit_offset, 1, 2);
         if (SCALE==1) {
             quantizer=(MB_quant+NEW_quant);
             if (quantizer>31) quantizer=31;
 
             /* write new quantizer */
-            PUT_NEXT_N(*out_index,*bit_offset,quantizer,5);
+            PUT_NEXT_N(out_index, bit_offset, quantizer, 5);
             SLICE_quant=MB_quant;
 	} else {
             /* write quantizer */
-            PUT_NEXT_N(*out_index,*bit_offset,MB_quant,5);
+            PUT_NEXT_N(out_index, bit_offset, MB_quant,5);
         }
     } else { /* default quantizer */
-        PUT_NEXT_N(*out_index,*bit_offset,1,1);
+        PUT_NEXT_N(out_index, bit_offset, 1, 1);
     }
     
     /* huffman encode macroblock */
@@ -525,17 +515,23 @@ void encodeMacroBlock(int *out_index, int *bit_offset)
                 
                 if (component<1) {
                      /* write Diff DC Catergory table D.12 (lum) */
-                    PUT_NEXT_N(*out_index,*bit_offset,diff_VLC_lum[abs(level)][0],diff_VLC_lum[abs(level)][1]);
+                    PUT_NEXT_N(out_index, bit_offset,
+                        diff_VLC_lum[abs(level)][0],
+                        diff_VLC_lum[abs(level)][1]);
 
                     lum_total+=diff_VLC_lum[abs(level)][1];
 		} else {
                     /* write Diff DC Catergory table D.12 (chrom) */
-                    PUT_NEXT_N(*out_index,*bit_offset,diff_VLC_chrom[abs(level)][0],diff_VLC_chrom[abs(level)][1]);
+                    PUT_NEXT_N(out_index, bit_offset,
+                        diff_VLC_chrom[abs(level)][0],
+                        diff_VLC_chrom[abs(level)][1]);
                     chrom_total+=diff_VLC_chrom[abs(level)][1];
 		}
 	      
                 /* write additional code table D.13 */
-                PUT_NEXT_N(*out_index,*bit_offset,diff_DC_add[255+level][0],diff_DC_add[255+level][1]);
+                PUT_NEXT_N(out_index, bit_offset,
+                    diff_DC_add[255+level][0],
+                    diff_DC_add[255+level][1]);
                 
                 if (component<1) 
                     lum_total+=diff_DC_add[255+level][1];
@@ -544,7 +540,7 @@ void encodeMacroBlock(int *out_index, int *bit_offset)
 	    } else {
                 if (((run==0) && (level== 0)) || (total_run>Q_FACTOR)) { /* EOB */
                     block_count++;
-                    PUT_NEXT_N(*out_index,*bit_offset,2,2);
+                    PUT_NEXT_N(out_index, bit_offset, 2, 2);
                     if (component<1) 
                         lum_total+=2;
                     else
@@ -552,11 +548,13 @@ void encodeMacroBlock(int *out_index, int *bit_offset)
                     break;
 		} else if (run>=32) { /* escape sequence */
                     /* escape code */
-                    PUT_NEXT_N(*out_index,*bit_offset,1,6);
+                    PUT_NEXT_N(out_index, bit_offset, 1, 6);
                     /* put 6 bit run-length code table D.16 */
-                    PUT_NEXT_N(*out_index,*bit_offset,run,6);
+                    PUT_NEXT_N(out_index, bit_offset, run, 6);
                     /* put VL level code table D.17 */		  
-                    PUT_NEXT_N(*out_index,*bit_offset,DCT_level[255+level][0],DCT_level[255+level][1]);
+                    PUT_NEXT_N(out_index, bit_offset,
+                        DCT_level[255+level][0],
+                        DCT_level[255+level][1]);
                     
                     if (component<1) 
                         lum_total+=12+DCT_level[255+level][1];
@@ -564,11 +562,13 @@ void encodeMacroBlock(int *out_index, int *bit_offset)
                         chrom_total+=12+DCT_level[255+level][1];		    
                 } else if ((abs(level)+1)> huff_maxlevel[run]) {/* escape sequence */
                     /* escape code */
-                    PUT_NEXT_N(*out_index,*bit_offset,1,6);
+                    PUT_NEXT_N(out_index, bit_offset, 1, 6);
                     /* put 6 bit run-length code table D.16 */
-                    PUT_NEXT_N(*out_index,*bit_offset,run,6);
+                    PUT_NEXT_N(out_index, bit_offset, run, 6);
                     /* put VL level code table D.17 */
-                    PUT_NEXT_N(*out_index,*bit_offset,DCT_level[255+level][0],DCT_level[255+level][1]);
+                    PUT_NEXT_N(out_index, bit_offset,
+                        DCT_level[255+level][0],
+                        DCT_level[255+level][1]);
                     
                     if (component<1) 
                         lum_total+=12+DCT_level[255+level][1];
@@ -577,7 +577,8 @@ void encodeMacroBlock(int *out_index, int *bit_offset)
                 } else {
                     huffcode= *(huff_table[run]+(abs(level)));
                     if (level<0) huffcode++;			
-                    PUT_NEXT_N(*out_index, *bit_offset, huffcode,*(huff_bits[run]+(abs(level))));
+                    PUT_NEXT_N(out_index, bit_offset, huffcode,
+                        *(huff_bits[run]+(abs(level))));
                     
                     if (component<1) 
                         lum_total+=*(huff_bits[run]+(abs(level)));
@@ -608,9 +609,9 @@ void processPicture(int *in_index, int *out_index)
     *in_index=*in_index+1;
 
     /* copy temporal reference, picture type, vbv _delay */
-    GET_NEXT_N(*in_index,in_offset,10,temp_ref);
-    GET_NEXT_N(*in_index,in_offset,3,pict_type);
-    GET_NEXT_N(*in_index,in_offset,16,vbv_delay);
+    GET_NEXT_N(in_index, &in_offset, 10, &temp_ref);
+    GET_NEXT_N(in_index, &in_offset, 3, &pict_type);
+    GET_NEXT_N(in_index, &in_offset, 16, &vbv_delay);
 
     /* write header */
     out_buffer[*out_index]=0;
@@ -618,21 +619,21 @@ void processPicture(int *in_index, int *out_index)
     out_buffer[*out_index+2]=1;
     out_buffer[*out_index+3]=0;
     *out_index=*out_index+4;
-    PUT_NEXT_N(*out_index,out_offset,temp_ref,10);
-    PUT_NEXT_N(*out_index,out_offset,pict_type,3);
-    PUT_NEXT_N(*out_index,out_offset,vbv_delay,16);
+    PUT_NEXT_N(out_index, &out_offset, temp_ref, 10);
+    PUT_NEXT_N(out_index, &out_offset, pict_type, 3);
+    PUT_NEXT_N(out_index, &out_offset, vbv_delay, 16);
 
     /* check for extra_bit_picture */
-    GET_NEXT_N(*in_index,in_offset,1,extra);
-    PUT_NEXT_N(*out_index, out_offset,extra,1);
+    GET_NEXT_N(in_index, &in_offset, 1, &extra);
+    PUT_NEXT_N(out_index, &out_offset, extra, 1);
 
     while (extra==1) {
         /* copy extra info field   */
-        GET_NEXT_N(*in_index,in_offset,8,x_info);
-        PUT_NEXT_N(*out_index, out_offset,x_info,8);
+        GET_NEXT_N(in_index, &in_offset, 8, &x_info);
+        PUT_NEXT_N(out_index, &out_offset, x_info, 8);
 
-        GET_NEXT_N(*in_index,in_offset,1,extra);
-        PUT_NEXT_N(*out_index, out_offset,extra,1);
+        GET_NEXT_N(in_index, &in_offset, 1, &extra);
+        PUT_NEXT_N(out_index, &out_offset, extra, 1);
     }
 
     /* check for extension and user data */ 
@@ -664,14 +665,13 @@ void processPicture(int *in_index, int *out_index)
         if (in_offset!=0) 
             *in_index=*in_index+1;
         
-        SHOW_NEXT_N(*in_index,0,16,code);
+        SHOW_NEXT_N(*in_index, 0, 16, &code);
 
         if (code == 0) {
-
-            *in_index=*in_index+2;
+            *in_index = *in_index + 2;
             while (code==0) {
                 dum_off=0;
-                GET_NEXT_N(*in_index,dum_off,8,code);
+                GET_NEXT_N(in_index, &dum_off, 8, &code);
 	    }
 
             if (code ==0x01) {
