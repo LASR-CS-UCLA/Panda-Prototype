@@ -147,9 +147,8 @@ class CommPICThread extends Thread {
                     // Find the destination ANTS Node address
                     int destAntsAddr = 0;
                     try {
-                        // Later we do this instead of the current kludge
-                        // destAntsAddr = NodeAddress.fromString(destIPAddr);
-                        destAntsAddr = NodeAddress.fromString("18.31.12.3");
+                        destAntsAddr = NodeAddress.fromString(destIPAddr);
+                        // destAntsAddr = NodeAddress.fromString("18.31.12.3");
                     } catch(Exception e) {
                         System.err.println(e);
                     }
