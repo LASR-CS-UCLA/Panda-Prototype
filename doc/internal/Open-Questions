@@ -1,0 +1,33 @@
+* Client-Server connection negiotiation:
+Currently, Panda identifies applications by port numbers.  It adapts
+data that is destined to a port number.  We've made our clients
+have fixed port addresses.  Normally though, the client port number
+is not fixed; it is the server that has a fixed port number.  The
+server will send data to the client and this is the data we want
+to adapt.  How do we determine what port number the client is on?
+
+* Planning:
+How do we distribute the plan to nodes?  How is planning performed?
+This is mostly for Alexey.
+
+* Cache Mechanisms:
+What kind of cache mechansims are needed for Panda and applications.
+For instance, what kind of persistance is needed for Replication?
+What kind of persistance?  Is this provided by the Panda Application
+or by something external?  Are there external applications that
+the PAC can access for something like replication caching?
+
+* TCP
+What do we need to support TCP?  How do we support TCP, at the level
+that Conductor does or at the IP packet layer?  How do we do
+reliable, inorder delivery in an Active Network?  As an adaptor?
+
+* Multicast Support
+What kind of multicast support do we need?  How do we determine
+who is subscribed to a multicast session.  What about the multicast
+sending trees?
+
+* POC
+What does the POC need to observe?  Does it observe just local or also 
+remote conditions?  What is the communication between POC and PAC look
+like?  What if some adaptor type wants some information from the POC too?
