@@ -23,7 +23,7 @@ routes:	Panda.config
 	../ants-1.2/runs/makeroutes -route < $< > Panda.routes
 
 clean:
-	rm -f $(TARGETS) TAGS Panda.routes
+	rm -f $(TARGETS) TAGS Panda.routes *.log
 
 .java.class:
 	javac -g $<
