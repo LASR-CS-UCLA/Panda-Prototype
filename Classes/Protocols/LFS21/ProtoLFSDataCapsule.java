@@ -58,9 +58,6 @@ public class ProtoLFSDataCapsule
      */
 
         switch (adaptorNum) {
-        case 0:
-            aCap = new PandaAdaptorCapsule(data, theNode);
-            break;
         case 1:
             aCap = new AdaptorCapsule1(data, theNode);
             break;
@@ -103,8 +100,7 @@ public class ProtoLFSDataCapsule
             break;
             
         default:
-            aCap = new PandaAdaptorCapsule(data, theNode);
-            break;
+	    return data;
         }
         
         aCap.runAdaptor();

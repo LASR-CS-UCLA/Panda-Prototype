@@ -6,6 +6,7 @@ import ants.*;
 public class ProtoLFS extends PandaProtocol {
     
     public static int applicationIPPort = 1450;
+    public static int applicationReqIPPort = 1550;
     
     public ProtoLFS() throws Exception {
         
@@ -35,4 +36,7 @@ public class ProtoLFS extends PandaProtocol {
         return applicationIPPort;
     }
     
+    protected int getAppReqIPPort_ProtoDep() {
+        return applicationReqIPPort;
+    }
 }
