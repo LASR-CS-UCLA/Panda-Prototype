@@ -44,4 +44,7 @@ public class Protocol1 extends PandaProtocol {
         return applicationIPPort;
     }
     
+    protected int getAppReqIPPort_ProtoDep() {
+        return applicationIPPort - 1;
+    }
 }

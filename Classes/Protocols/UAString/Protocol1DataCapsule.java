@@ -37,9 +37,6 @@ public class Protocol1DataCapsule
         PandaAdaptorCapsule aCap;
         
         switch (adaptorNum) {
-        case 0:
-            aCap = new PandaAdaptorCapsule(data, theNode);
-            break;
         case 1:
             aCap = new AdapterCapsule1(data, theNode);
             break;
@@ -61,8 +58,7 @@ public class Protocol1DataCapsule
             break;
 
         default:
-            aCap = new PandaAdaptorCapsule(data, theNode);
-            break;
+            return data;
         }
         
         aCap.runAdaptor();

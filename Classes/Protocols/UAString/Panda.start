@@ -2,9 +2,9 @@
 
 rm -f receiver *.log
 
-run ants.ConfigurationManager Panda.config 131.179.192.133 >& 131.179.192.133.log &
+run ants.ConfigurationManager Panda.config 131.179.192.155 >& 131.179.192.155.log &
 run ants.ConfigurationManager Panda.config 18.31.12.2 >& 18.31.12.2.log &
 run ants.ConfigurationManager Panda.config 18.31.12.1 >& 18.31.12.1.log &
-sleep 10s
+sleep 5
 
 run UAReceiver
