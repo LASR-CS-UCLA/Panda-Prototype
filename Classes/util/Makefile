@@ -1,5 +1,4 @@
-
-TARGETS =	InetAddrUtil.class \
+TARGETS =
 
 .SUFFIXES: .java .class
 
