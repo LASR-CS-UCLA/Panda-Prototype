@@ -1,5 +1,5 @@
 /* 
- *  $Id: DLClassLoader.java,v 1.2 1999/02/22 23:15:56 ferreria Exp $
+ *  $Id: DLClassLoader.java,v 1.3 1999/06/24 19:19:26 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -57,7 +57,7 @@ final class DLClassLoader extends ClassLoader {
 
   
     /** Compile time flag for debugging statements */
-    private static boolean DEBUG = true;
+    private static boolean DEBUG = false;
 
     /** Debug print statement, redirects to logger */
     private static void debug(String msg) {
