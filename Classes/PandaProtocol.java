@@ -10,6 +10,14 @@ public class PandaProtocol
         return getAppIPPort_ProtoDep();
     }
 
+    public int getAppIPPort(PandaDataCapsule c) {
+        return getAppIPPort_ProtoDep(c);
+    }
+    
+    public int getAppReqIPPort() {
+        return getAppReqIPPort_ProtoDep();
+    }
+
     public PandaProtocol() throws Exception {
         startProtocolDefn();
         startGroupDefn();
@@ -46,6 +54,14 @@ public class PandaProtocol
     }
 
     protected int getAppIPPort_ProtoDep() {
+        return 0;
+    }
+    
+    protected int getAppIPPort_ProtoDep(PandaDataCapsule c) {
+        return 0;
+    }
+    
+    protected int getAppReqIPPort_ProtoDep() {
         return 0;
     }
 }

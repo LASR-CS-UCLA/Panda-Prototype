@@ -21,9 +21,11 @@ public class PandaDataCapsule extends Capsule
     protected byte[] pid() { return PID; }
 
     // Types of capsules, used in the planning field
-    final public static int DATA = 0;
-    final public static int PLANNING = 1;
-    final public static int CLOSE = 2;
+    final public static int UNKNOWN 	= 0;
+    final public static int DATA	= 1 << 0;
+    final public static int PLANNING	= 1 << 1;
+    final public static int CLOSE	= 1 << 2;
+    final public static int REQUEST     = 1 << 3;     // Client request 
   
     // public int number;
 
@@ -41,7 +43,7 @@ public class PandaDataCapsule extends Capsule
 
     public String SID;          // The Session ID (as a string)
     public ByteArray data;      // Payload
-    public int planning;        // 1 if is this a planning packet, 0 otherwise
+    public int planning;
     public boolean fromPA;      // True if the capsule came into eval from the PA
     public Vector pathList;     // The list of nodes that this capsule has visited
     public PlanHashCapsule thePlan; // The plan of adapts that have been performed
@@ -156,16 +158,13 @@ public class PandaDataCapsule extends Capsule
         }
         pathList.addElement(new Integer(theNode.getAddress()));
 
-        // Run the Adaptations
-        runAdaptationsForward(theNode);
+        // Run the Adaptations only on Data packets
+        if ((DATA & planning) == DATA)
+            runAdaptationsForward(theNode);
         
         if (getDst() == theNode.getAddress()) {
             // Capsule has arrived at the destination
 
-            // Print out the path history
-            // System.out.println("pathList contains: " + pathList);
-            // System.out.println("thePlan contains: " + thePlan);
-            
             if (n.deliverToApp(this, destAntsPort) != true) {
                 System.out.println("No PA at the dest. host!!!!");
                 return false;
@@ -184,8 +183,9 @@ public class PandaDataCapsule extends Capsule
                 // Need to fix addresses in the capsule
                 // Both here and in UserPlan.java
                 setDst(altDest.intValue());
-                // System.out.println("Got Alternate Destination: " + altDest);
                 theNode.routeForNode(this, altDest.intValue());
+
+                // Now set back to original destination
                 setDst(origDest);
             }
             

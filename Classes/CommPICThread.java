@@ -18,6 +18,7 @@ class CommPICThread extends Thread {
     Node n;
     short antsPAPort;	// ANTS Application port
     int proxyIPPort;    // IP Port that we want to intercept
+    DatagramSocket sockPIC;
     
     int count;
     String sequence_adaptations;
@@ -34,22 +35,43 @@ class CommPICThread extends Thread {
 
         count = 0;
         sequence_adaptations = "";
+
+        try {
+            sockPIC = new DatagramSocket();	// Don't care what the address is
+        } catch (Exception e) {
+            System.err.println(e);
+            e.printStackTrace();
+        }
+    }
+
+    public boolean addProxy(int portNum) {
+        try {
+            System.err.println("Trying to proxy port " + portNum);
+            DatagramSocketControl.addProxy(sockPIC, portNum);
+        } catch (Exception e) {
+            System.err.println(e);
+            e.printStackTrace();
+            return false;
+        }
+
+        if (!isAlive()) {
+            System.out.println("Starting CommPICThread");
+            start();
+        }
+        
+        return true;
     }
 
     
     public void run() {
         DatagramPacket pktFromUA;
-        DatagramSocket sockPIC;
-        int len;
-        
-        len = defaultBufferLength;
+        int len = defaultBufferLength;
         
         try {
-            sockPIC = new DatagramSocket();	// Don't care what the address is
-
-            // Check to make sure we really want to proxy
-            if (p.doProxy == true)
-                DatagramSocketControl.addProxy(sockPIC, proxyIPPort);
+            // Check to make sure we really want to proxy and get client requests
+            if (p.doProxy == true) {
+                addProxy(proxyIPPort);
+            }
             
             while (true) {
                 byte[] buffer = new byte[len];
@@ -63,6 +85,7 @@ class CommPICThread extends Thread {
                         DatagramSocketControl.getLastRecvDestAddr(sockPIC);
                     Integer destIPPort =
                         new Integer(DatagramSocketControl.getLastRecvDestPort(sockPIC));
+                    
                     InetAddress srcAddr = InetAddress.getLocalHost();
                     Integer srcIPPort = new Integer(pktFromUA.getPort());
                     
@@ -74,10 +97,10 @@ class CommPICThread extends Thread {
                         (bAddr[2] & 0xff) == 0 && (bAddr[3] & 0xff) == 0) {
                         
                         // Need to shut down the session here...
-                        System.out.println(srcAddr.toString() + " port " + srcIPPort +
-                            " Closed");
-
-                        closeSocket(n.getAddress(), antsPAPort, srcIPPort.intValue());
+                        System.out.println(srcAddr.toString() + " port " +
+                            srcIPPort + " Closed");
+                        closeSocket(n.getAddress(), antsPAPort,
+                            srcIPPort.intValue());
                         continue;
                     }
 
@@ -97,12 +120,30 @@ class CommPICThread extends Thread {
                     // Put the payload into a ByteArray
                     ByteArray Buf = new ByteArray(pktFromUA.getData(),
                         0, pktFromUA.getLength());
-                    
+
                     // Get SessionID
                     SessionID SID = p.sessions.newPktSessionID(
                         n.getAddress(), antsPAPort, srcIPAddr, srcIPPort.intValue(),
                         destAntsAddr, antsPAPort, destIPAddr, destIPPort.intValue());
 
+                    // Check if it's a client request packet to a server
+                    // FIXME:  This is static right now...
+                    if (destIPPort.intValue() == p.getProtoReqPort()) {
+                        System.out.println("Sending request capsule");
+                        PandaDataCapsule capsule = new PandaDataCapsule(
+                            destAntsAddr, antsPAPort,
+                            n.getAddress(), antsPAPort,
+                            destIPAddr, destIPPort.intValue(),
+                            srcIPAddr, srcIPPort.intValue(),
+                            SID.toString(),
+                            PandaDataCapsule.REQUEST | PandaDataCapsule.DATA,
+                            true,
+                            Buf);
+
+                        p.send(capsule);
+                        continue;
+                    }
+                    
                     // Every 100 packets, we want to do planning
                     if (SID.getLastPktNum() % 100 == 0) {
 
@@ -135,7 +176,8 @@ class CommPICThread extends Thread {
                         cap.pathList = new Vector(1);
                         cap.pathList.addElement(new Integer(n.getAddress()));
                         
-                        System.out.println("Sending planning Capsule");
+                        System.out.println("Sending planning Capsule to " +
+                            destIPAddr + ":" + destIPPort);
                         p.send(cap);
                     }
 

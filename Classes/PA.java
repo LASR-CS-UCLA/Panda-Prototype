@@ -20,6 +20,7 @@ import FMG.Panda.Protocols.Planning.*;
 public class PA extends Application //implements Runnable
 {
     SessionManager sessions;
+    CommPICThread thePIC;
     
     int count = 0;
     String sequence_adaptations = "";
@@ -97,17 +98,16 @@ public class PA extends Application //implements Runnable
             
         } catch (Exception e) {
             System.out.println(e);
-            e.printStackTrace();
-        }
+            e.printStackTrace();        }
 
+        
+        // Create a new thread for Interception
+        thePIC = new CommPICThread(thisNode(), this, port,
+            theProtocol.getAppReqIPPort());
+        
         if (doProxy) {
-            // Create a new thread for Interception
-            CommPICThread rt = new CommPICThread(thisNode(),
-                this,
-                port,
-                theProtocol.getAppIPPort());
-            
-            rt.start();
+            System.out.println("Starting CommPICThread");
+            thePIC.start();
         }
 
         // Startup the display for the PA
@@ -162,14 +162,25 @@ public class PA extends Application //implements Runnable
     
     
     private void receiveDataCapsule(PandaDataCapsule capsule) {
-        SessionID SID = new SessionID(capsule.SID);
-        
+        SessionID SID = new SessionID(capsule.SID);        
         sessions.addSession(SID);
         count++;
 
         if (capsule.getDst() == thisNode().getAddress()) {
             // the capsule arrived to its destination
             try {
+                
+                // Check if it's a client REQUEST packet
+                if ((capsule.planning & PandaDataCapsule.REQUEST) ==
+                    PandaDataCapsule.REQUEST) {
+                    System.out.println("Got request capsule");
+                    thePIC.addProxy(theProtocol.getAppIPPort(capsule));
+
+                    if ((capsule.planning & PandaDataCapsule.DATA) !=
+                        PandaDataCapsule.DATA)
+                        return;
+                }
+                
                 // Send to localhost; dest port is in the capsule
                 InetAddress ia = InetAddress.getLocalHost();
                 byte[] data = capsule.data.toBytes();
@@ -251,7 +262,10 @@ public class PA extends Application //implements Runnable
             receiveDataCapsule(capsule);
         }
     }
-    
+
+    public int getProtoReqPort() {
+        return theProtocol.getAppReqIPPort();
+    }
 
     public PandaDataCapsule newProtoDataCapsule(int destAntsAddr,
         short destAntsPort,
@@ -304,6 +318,7 @@ public class PA extends Application //implements Runnable
 
     
     // This function needs to be real (get data from the POC, etc...)
+    // Should never return null; at least return "0" as the plan
     public String getLocalPlan(String Address, 
         String Port, 
         ByteArray Data,
@@ -312,7 +327,7 @@ public class PA extends Application //implements Runnable
         StringBuffer tmp = new StringBuffer();
         
         if (thePlan == null)
-            return tmp.toString();
+            return new String("0");
         
         for (int j = 0; j < thePlan.length; j++) {
             tmp.append(thePlan[j]);
@@ -481,7 +496,7 @@ public class PA extends Application //implements Runnable
                 k.strike(i);
                 
             } else if (k.key(i).equals("-adaptSeq")) {
-                StringTokenizer planST = new StringTokenizer(k.arg(i), ",");
+                StringTokenizer planST = new StringTokenizer(k.arg(i));
 
                 for (int j = 0; j < numAdapts; j++) {
                     thePlan[j] = Integer.parseInt(planST.nextToken());

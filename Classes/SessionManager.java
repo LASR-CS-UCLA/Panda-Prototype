@@ -64,8 +64,6 @@ public class SessionManager {
         sid.setLastPktTime();
         sid.incrementLastPktNum();
         
-        System.out.println("Found SessionID in SessionManager: " + sid);
-        
         return sid;
     }
 
