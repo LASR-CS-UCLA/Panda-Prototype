@@ -12,7 +12,7 @@ import FMG.Panda.util.*;
 
 class CommPICThread extends Thread {
 
-    int defaultBufferLength = 512;
+    int defaultBufferLength = 65535; // Max AAL5 and IP packet size (from LFS-2.1)
     PA p;
     Node n;
     short antsPAPort;	// ANTS Application port

@@ -18,15 +18,11 @@ import FMG.IPcept.*;
 public class PA extends Application //implements Runnable
 {
 
-    int count = 1;
-    String sequence_adaptations="";
+    int count = 0;
+    String sequence_adaptations = "";
     DATACapsule capsule;
-    int Address;
-    int PORT;	//Port for comm. with UA
-    ByteArray BA;
     SessionID SID;
     ByteArray Adaptations;
-    String Data;
     DatagramSocket proxySock;
 
     int PINport, POUTport;
@@ -47,6 +43,7 @@ public class PA extends Application //implements Runnable
             SID= new SessionID(capsule.SID);
 
             // The payload as a string;
+            String Data;
             Data = B.getString(0,0,B.length());
             
             if(capsule.getDst() == thisNode().getAddress()) {
@@ -80,10 +77,8 @@ public class PA extends Application //implements Runnable
                     B, 
                     Adaptations.getString(0,0,Adaptations.length()));
 
-                // Is this still true?
-                // We need to send fake capsule to initialize all variables
-                // in the Node so we can use the Cache
-
+                // May need to initialize the cache by sending a "null"
+                // capsule to ourselves
                 // Put the adaptations in the cache
                 thisNode().getCache().put(SID.getSessionID(), 
                     sequence_adaptations,1000000);
@@ -137,6 +132,7 @@ public class PA extends Application //implements Runnable
         Accum_adaptation.setText(Adaptations);
     }
 
+    
     public boolean handleEvent(Event evt) {
         if (evt.id == Event.ACTION_EVENT) {
             new Thread(this).start();
@@ -146,11 +142,9 @@ public class PA extends Application //implements Runnable
         }
     }
 
+    
     public void run() {
-
-        ;
     }
-
 
 
     public void setArgs(KeyArgs k) 
@@ -171,8 +165,6 @@ public class PA extends Application //implements Runnable
     public void start() 
         throws Exception {
 
-        int defaultBufferLength=512;
-        
         proxySock = new DatagramSocket();
         DatagramSocketControl.setDontProxy(proxySock);
 
@@ -246,15 +238,14 @@ public class PA extends Application //implements Runnable
         CommPICThread rt = new CommPICThread(thisNode(),
             this,
             port,
-            4001);
+            Protocol1.applicationIPPort);
         
         rt.start();
     }
   
 
     public PA() 
-        throws Exception 
-    {
+        throws Exception {
         super();
     }
 
