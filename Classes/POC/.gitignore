@@ -1,0 +1,8 @@
+*.class
+*.o
+*.log
+*.routes
+TAGS
+tags
+run
+.jdproperties
