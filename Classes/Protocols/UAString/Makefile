@@ -1,3 +1,5 @@
+JFLAGS =	-g
+
 TARGETS =	AdapterCapsule1.class \
 		AdapterCapsule2.class \
 		AdapterCapsule3.class \
@@ -26,4 +28,4 @@ clean:
 	rm -f $(TARGETS) TAGS *.routes *.log
 
 .java.class:
-	javac $(JFLAGS) -g $<
+	javac $(JFLAGS) $<
