@@ -27,6 +27,6 @@ links: removelinks
 	ln -s libLFSfilt.so libLFSfilt_g.so
 
 .c.o:
-	cc -fPIC -c $(INCLUDES) $(CFLAGS) $<
+	cc -fPIC -Wall -c $(INCLUDES) $(CFLAGS) $<
 .cc.o:
 	g++ -fPIC -c $(INCLUDES) $(CFLAGS) $<
