@@ -30,7 +30,7 @@ public class PA extends Application //implements Runnable
     int[] thePlan;
     
     public PandaProtocol theProtocol;
-    public String protocolName;
+    public String protocolName = "FMG.Panda.PandaProtocol"; // The protocol default name
     private Constructor pDataCapConstructor; // The protocol data capsule constructor
 
     Label n_capsules, src_address, dst_address, home_address, 
@@ -262,12 +262,17 @@ public class PA extends Application //implements Runnable
 
         // Register the Protocol
         try {
-            String tmp = "FMG.Panda.Protocols." + protocolName;
+            String tmp = protocolName;
             Class protoClass = Class.forName(tmp);
             theProtocol = (PandaProtocol) protoClass.newInstance();
             thisNode().register((Protocol) theProtocol);
 
-            Class pDataCapClass = Class.forName(tmp + "DataCapsule");
+            Class pDataCapClass;
+            if (tmp.equals("FMG.Panda.PandaProtocol")) {
+                pDataCapClass = Class.forName("FMG.Panda.PandaDataCapsule");
+            } else {
+                pDataCapClass = Class.forName(tmp + "DataCapsule");
+            }
             pDataCapConstructor =
                 pDataCapClass.getConstructor(PandaDataCapsule.getConstructorArgs());
             
