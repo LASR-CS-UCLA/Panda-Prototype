@@ -4,6 +4,7 @@ TARGETS =	AdapterCapsule1.class \
 		AdapterCapsule3.class \
 		CommPICThread.class \
 		DATACapsule.class \
+		PandaDataCapsule.class \
 		PA.class \
 		Protocol1.class \
 		SessionID.class \
