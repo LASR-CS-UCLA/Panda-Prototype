@@ -1,0 +1,4 @@
+This directory contains some Panda/ANTS tests.
+
+DLExtension-Test	- ANTS test of Dynamic loading/calling
+			  of codegroups.  Don't run this!  (Vince's test)
