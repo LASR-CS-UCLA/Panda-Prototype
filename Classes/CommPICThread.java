@@ -85,11 +85,9 @@ class CommPICThread extends Thread {
                     String destIPAddr = destAddr.getHostAddress();
                     String srcIPAddr = srcAddr.getHostAddress();
 
-                    // Put the payload into a ByteArray and String
+                    // Put the payload into a ByteArray
                     ByteArray Buf = new ByteArray(PacketFromPIC.getData(),
                         0, PacketFromPIC.getLength());
-                    String Data = new String(PacketFromPIC.getData(), 0,
-                        PacketFromPIC.getLength());
                     
                     // Get SessionID
                     SessionID SID = S.getSessionID(Integer.toString(n.getAddress()),
@@ -159,7 +157,6 @@ class CommPICThread extends Thread {
                         destAddr.getHostName(),
                         Integer.toString(n.getAddress()),
                         destIPPort.toString(), 
-                        Data, 
                         sequence_adaptations,
                         "");
                     

@@ -52,8 +52,6 @@ public class PA extends Application //implements Runnable
                 return;
             
             ByteArray B = new ByteArray(capsule.data, 0);
-            // The payload as a string;
-            String Data = B.getString(0, 0, B.length());
             
             Adaptations = capsule.adaptations;
             SID = new SessionID(capsule.SID);
@@ -106,7 +104,7 @@ public class PA extends Application //implements Runnable
                 // planning/adaptation
                 sequence_adaptations = AskPOC(Integer.toString(capsule.getDst()), 
                     Integer.toString(capsule.srcIPPort), B, 
-                    Adaptations.getString(0,0,Adaptations.length()));
+                    Adaptations.getString(0, 0, Adaptations.length()));
 
                 // May need to initialize the cache by sending a "null"
                 // capsule to ourselves, but we don't do that now...
@@ -132,9 +130,8 @@ public class PA extends Application //implements Runnable
                 Integer.toString(capsule.getDst()),
                 Integer.toString(thisNode().getAddress()),
                 Integer.toString(capsule.srcIPPort),
-                Data, 
                 sequence_adaptations,
-                Adaptations.getString(0,0,Adaptations.length()));
+                Adaptations.getString(0, 0, Adaptations.length()));
         }
     }
 
@@ -144,7 +141,6 @@ public class PA extends Application //implements Runnable
         String Address,
         String Add,
         String Port, 
-        String Data, 
         String sequence_adaptations,
         String Adaptations) {
 
@@ -154,24 +150,9 @@ public class PA extends Application //implements Runnable
         dst_address.setText(Address);
         home_address.setText(Add);
         UAPort.setText(Port);
-        string_data.setText(Data);
         Local_adaptation.setText(sequence_adaptations);
         Accum_adaptation.setText(Adaptations);
     }
-
-    
-    public boolean handleEvent(Event evt) {
-        if (evt.id == Event.ACTION_EVENT) {
-            new Thread(this).start();
-            return true;
-        } else {
-            return super.handleEvent(evt);
-        }
-    }
-
-    
-    public void run() {  }
-
 
     public void setArgs(KeyArgs k) 
         throws Exception
@@ -316,14 +297,14 @@ public class PA extends Application //implements Runnable
 
     public void initPADisplay() {
         // Create a window for the PA
-        resize(500, 300);
+        setSize(300, 150);
         
         // 2 rows by 2 columns with 2 pixel point 
         // spaces in between them
         setLayout(new BorderLayout()); 
         
         Panel outputDisplay = new Panel();
-        outputDisplay.setLayout(new GridLayout(10, 5, 3, 3));
+        outputDisplay.setLayout(new GridLayout(7, 1, 2, 2));
         
         outputDisplay.add(new Label
             ("# of capsules received", Label.LEFT));
@@ -351,11 +332,6 @@ public class PA extends Application //implements Runnable
         UAPort = new Label("0", Label.LEFT);
         outputDisplay.add(UAPort);
 
-        outputDisplay.add(new Label
-            ("String part of capsule data", Label.LEFT));
-        string_data = new Label("", Label.LEFT);
-        outputDisplay.add(string_data);
-
         outputDisplay.add(new Label("Local Adpt: ", Label.LEFT));
         Local_adaptation = new Label("", Label.LEFT);
         outputDisplay.add(Local_adaptation);
@@ -366,7 +342,7 @@ public class PA extends Application //implements Runnable
 
 
         Panel topPanel = new Panel();
-        topPanel.setLayout(new GridLayout(2, 2, 1, 1));
+        topPanel.setLayout(new GridLayout(1, 1, 1, 1));
 
         topPanel.add(outputDisplay);
     
