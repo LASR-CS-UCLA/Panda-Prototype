@@ -69,9 +69,6 @@ public class PrototftpDataCapsule
         case 1:
             aCap = new AdaptorCapsule1(data, theNode);
             break;
-        case 2:
-            aCap = new AdaptorCapsule2(data, theNode);
-            break;
         default:
             return data;
         }
