@@ -20,7 +20,6 @@ class CommPICThread extends Thread {
     
     int count;
     String sequence_adaptations;
-    DATACapsule capsule;
 
     
     public CommPICThread(Node n,
@@ -106,7 +105,7 @@ class CommPICThread extends Thread {
                         // Send a "null" capsule to initialize some variables in the
                         // cache so we can use it from the ANTS application level
                         ByteArray tmpBuf = new ByteArray(new byte[1]);
-                        DATACapsule cap = new DATACapsule(
+                        PandaDataCapsule cap = p.newProtoDataCapsule(
                             p.thisNode().getAddress(), antsPAPort,
                             p.thisNode().getAddress(), antsPAPort,
                             "", 0,
@@ -139,14 +138,15 @@ class CommPICThread extends Thread {
                     }
 
                     // Create the capsule
-                    DATACapsule capsule = new DATACapsule(destAntsAddr, antsPAPort,
-                        n.getAddress(), antsPAPort,
-                        destIPAddr, destIPPort.intValue(),
-                        srcIPAddr, srcIPPort.intValue(),
-                        SID.getSessionID(),
-                        signal,
-                        true,
-                        Buf);
+                    PandaDataCapsule capsule =
+                        p.newProtoDataCapsule(destAntsAddr, antsPAPort,
+                            n.getAddress(), antsPAPort,
+                            destIPAddr, destIPPort.intValue(),
+                            srcIPAddr, srcIPPort.intValue(),
+                            SID.getSessionID(),
+                            signal,
+                            true,
+                            Buf);
                     
                     //  Capsule is sent
                     p.send(capsule);

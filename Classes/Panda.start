@@ -8,4 +8,3 @@ run ants.ConfigurationManager Panda.config 18.31.12.1 >& 18.31.12.1.log &
 sleep 15s
 
 # run UAReceiver > receiver &
-run UAReceiver

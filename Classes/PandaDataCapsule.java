@@ -209,6 +209,31 @@ public class PandaDataCapsule extends Capsule
     }
 
     
+    public static Class[] getConstructorArgs() {
+        Class[] tmp = new Class[12];
+
+        try {
+            tmp[0] = Integer.TYPE;
+            tmp[1] = Short.TYPE;
+            tmp[2] = Integer.TYPE;
+            tmp[3] = Short.TYPE;
+            tmp[4] = Class.forName("java.lang.String");
+            tmp[5] = Integer.TYPE;
+            tmp[6] = Class.forName("java.lang.String");
+            tmp[7] = Integer.TYPE;
+            tmp[8] = Class.forName("java.lang.String");
+            tmp[9] = Integer.TYPE;
+            tmp[10] = Boolean.TYPE;
+            tmp[11] = Class.forName("ants.ByteArray");
+        } catch (Exception e) {
+            System.out.println(e);
+            e.printStackTrace();
+        }
+
+        return tmp;
+    }
+
+    
     protected void runAdaptationsForward(Node n) {
         // Run the sequence of adaptors forward
         String sequence_adaptations = (String) n.getCache().get(SID);

@@ -3,8 +3,9 @@ package FMG.Panda;
 import java.awt.*;
 import java.net.*;
 import java.io.*;
-import utils.*;
 import java.util.*;
+import java.lang.reflect.*;
+import utils.*;
 import ants.*;
 
 import FMG.IPcept.*;
@@ -19,7 +20,6 @@ public class PA extends Application //implements Runnable
 {
     int count = 0;
     String sequence_adaptations = "";
-    DATACapsule capsule;
     SessionID SID;
     ByteArray Adaptations;
     DatagramSocket proxySock;
@@ -31,6 +31,7 @@ public class PA extends Application //implements Runnable
     
     public PandaProtocol theProtocol;
     public String protocolName;
+    private Constructor pDataCapConstructor; // The protocol data capsule constructor
 
     Label n_capsules, src_address, dst_address, home_address, 
         string_data,UAPort, Local_adaptation, Accum_adaptation;
@@ -40,10 +41,10 @@ public class PA extends Application //implements Runnable
 
         super.receive(cap);
 
-        if (cap instanceof DATACapsule) {
+        if (cap instanceof PandaDataCapsule) {
             count++;
             
-            DATACapsule capsule = (DATACapsule) cap;
+            PandaDataCapsule capsule = (PandaDataCapsule) cap;
 
             // See if this was a "null" capsule used for priming the
             // Cache.  If so, discard it.
@@ -114,7 +115,7 @@ public class PA extends Application //implements Runnable
                 thisNode().getCache().put(SID.getSessionID(), 
                     sequence_adaptations, Integer.MAX_VALUE);
 
-                DATACapsule capsule1 = new DATACapsule(capsule.getDst(), port,
+                PandaDataCapsule capsule1 = newProtoDataCapsule(capsule.getDst(), port,
                     capsule.srcAntsAddr, port,
                     capsule.destIPAddr, capsule.destIPPort,
                     capsule.srcIPAddr, capsule.srcIPPort,
@@ -193,7 +194,6 @@ public class PA extends Application //implements Runnable
                 
             } else if (k.key(i).equals("-protocolName")) {
                 protocolName = new String(k.arg(i));
-                protocolName = "FMG.Panda." + protocolName;
                 
                 k.strike(i);
                 
@@ -209,6 +209,49 @@ public class PA extends Application //implements Runnable
         }
     }
 
+    public PandaDataCapsule newProtoDataCapsule(int destAntsAddr,
+        short destAntsPort,
+        int srcAntsAddr,
+        short srcAntsPort,
+        String destIPAddr,
+        int destIPPort,
+        String srcIPAddr,
+        int srcIPPort,
+        String SID,
+        int planning,
+        boolean fromPA,
+        ByteArray data) {
+        
+        PandaDataCapsule cap = new PandaDataCapsule();
+
+        try {
+            
+            Object[] tmp = new Object[PandaDataCapsule.getConstructorArgs().length];
+            
+            tmp[0] = new Integer(destAntsAddr);
+            tmp[1] = new Short(destAntsPort);
+            tmp[2] = new Integer(srcAntsAddr);
+            tmp[3] = new Short(srcAntsPort);
+            tmp[4] = destIPAddr;
+            tmp[5] = new Integer(destIPPort);
+            tmp[6] = srcIPAddr;
+            tmp[7] = new Integer(srcIPPort);
+            tmp[8] = SID;
+            tmp[9] = new Integer(planning);
+            tmp[10] = new Boolean(fromPA);
+            tmp[11] = data;
+
+            cap = (PandaDataCapsule) pDataCapConstructor.newInstance(tmp);
+            
+        } catch (Exception e) {
+            System.out.println(e);
+            e.printStackTrace();
+        }
+
+        return cap;
+    }
+        
+
     public void start() 
         throws Exception {
         System.out.println("PANDA Application starts");
@@ -219,9 +262,15 @@ public class PA extends Application //implements Runnable
 
         // Register the Protocol
         try {
-            Class protoClass = Class.forName(protocolName);
+            String tmp = "FMG.Panda.Protocols." + protocolName;
+            Class protoClass = Class.forName(tmp);
             theProtocol = (PandaProtocol) protoClass.newInstance();
             thisNode().register((Protocol) theProtocol);
+
+            Class pDataCapClass = Class.forName(tmp + "DataCapsule");
+            pDataCapConstructor =
+                pDataCapClass.getConstructor(PandaDataCapsule.getConstructorArgs());
+            
         } catch (Exception e) {
             System.out.println(e);
             e.printStackTrace();

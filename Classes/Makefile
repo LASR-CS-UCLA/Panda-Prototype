@@ -1,21 +1,11 @@
 
-TARGETS =	AdapterCapsule1.class \
-		AdapterCapsule2.class \
-		AdapterCapsule3.class \
-		AdapterCapsule4.class \
-		AdapterCapsule5.class \
-		AdapterCapsule6.class \
-		PandaDataCapsule.class \
+TARGETS =	PandaDataCapsule.class \
 		PandaAdaptorCapsule.class \
 		PandaProtocol.class \
 		CommPICThread.class \
-		DATACapsule.class \
 		PA.class \
-		Protocol1.class \
 		SessionID.class \
-		Sessions.class \
-		UAReceiver.class \
-		UASender.class
+		Sessions.class
 
 .SUFFIXES: .java .class
 

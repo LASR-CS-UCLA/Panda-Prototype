@@ -1,8 +1,0 @@
-#!/bin/sh
-
-# start the sender with:
-#  destination iching:2500
-#  payload 0123456789
-#  num of pkts:  150
-
-java UASender iching 4001 0123456789 15

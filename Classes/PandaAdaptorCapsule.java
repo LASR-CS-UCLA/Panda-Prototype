@@ -11,9 +11,9 @@ public class PandaAdaptorCapsule
     final private static byte[] PID = findPID("FMG.Panda.PandaAdaptorCapsule");
     protected byte[] pid() { return PID; }
 
-    Node theNode;
-    ByteArray data;
-    long adaptTime = -1;
+    public Node theNode;
+    public ByteArray data;
+    public long adaptTime = -1;
 
     // Main function to run adaptors.  The real work is done in
     // adapt(), but this function serves as a front end.
