@@ -1,5 +1,7 @@
 TARGETS =
 
+JFLAGS = 	-g
+
 .SUFFIXES: .java .class
 
 all:	$(TARGETS)
@@ -12,4 +14,4 @@ clean:
 	rm -f $(TARGETS)
 
 .java.class:
-	javac $(JFLAGS) -g $<
+	javac $(JFLAGS) $<
