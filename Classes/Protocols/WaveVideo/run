@@ -1,0 +1,5 @@
+#!/bin/sh
+export CLASSPATH=/usr/local/java/lib/classes.zip:/h/users/kfe/PandaClasses:/h/users/kfe/Panda/ants-1.2:.
+export LD_LIBRARY_PATH=/h/users/kfe/IPcept/lib:.
+
+exec java -nojit $*
