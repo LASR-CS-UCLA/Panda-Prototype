@@ -20,7 +20,7 @@ public class UAReceiver {
 	System.out.println("UAReceiver-PIC: Wait for a message on port:  " + ds.getLocalPort());
 	try {
 	  ds.receive(incoming);
-	  String S=new String(incoming.getData(),0);
+	  String S=new String(incoming.getData());
 	  System.out.println("UAReceiver-PIC: Received "+S);
           System.out.println("UAReceiver packet from port:  " + incoming.getAddress().toString() + ':' + incoming.getPort());
 	  System.out.println();

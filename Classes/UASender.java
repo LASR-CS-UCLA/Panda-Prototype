@@ -71,7 +71,7 @@ public class UASender extends Thread{
 	for(int j=0; j<data.length; j++) {
 	  data[j]=(byte)(c+j1);
 	}
- 	System.out.println("Sent: "+ new String(data, 0)); 
+ 	System.out.println("Sent: "+ new String(data)); 
  	theSocket.send(theOutput);
  	sleep(50);
       }

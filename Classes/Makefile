@@ -13,7 +13,7 @@ TARGETS =	AdapterCapsule1.class \
 
 .SUFFIXES: .java .class
 
-all:	$(TARGETS) routes
+all:	$(TARGETS)
 
 tags:
 	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
@@ -26,4 +26,4 @@ clean:
 	rm -f $(TARGETS) TAGS Panda.routes *.log
 
 .java.class:
-	javac -g $<
+	javac $(JFLAGS) -g $<

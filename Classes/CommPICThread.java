@@ -70,7 +70,7 @@ class CommPICThread extends Thread {
         
         len = defaultBufferLength;
         DatagramSocket withPIC;
-        int signal=0;
+        int signal = 1;
         int srcPort;
         
         Sessions S = new Sessions();
@@ -130,9 +130,9 @@ class CommPICThread extends Thread {
                         Address,Port);
                     
                     if(SID.getLastPacketNumber() % 100 == 0) 
-                        signal=0; 
+                        signal = 1; 
                     else 
-                        signal=1;
+                        signal = 0;
                     // Sequence of adaptations is put into CACHE
                     
                     ByteArray Buf = new ByteArray(payload, 0, payload.length);
