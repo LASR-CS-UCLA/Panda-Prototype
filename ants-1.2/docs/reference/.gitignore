@@ -3,3 +3,6 @@
 TAGS
 tags
 .jdproperties
+*.html
+*.output
+*.routes
