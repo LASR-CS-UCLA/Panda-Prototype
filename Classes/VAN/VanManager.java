@@ -165,9 +165,9 @@ public class VanManager {
 
   public static void main(String args[]) {
     VanManager vm = new VanManager();
-    String node1 = new String("york");
-    String node2 = new String("ashby");
-    vm.setupQOSLink(node1,node2, new Integer(8000), new Integer(1000));
+    String node1 = new String("magellan");
+    String node2 = new String("machiavelli");
+    vm.setupUDPLink(node2,node1);
 
 }
 
