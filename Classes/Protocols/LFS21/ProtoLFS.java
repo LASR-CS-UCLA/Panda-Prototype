@@ -22,6 +22,15 @@ public class ProtoLFS extends PandaProtocol {
         
     }
 
+    protected String[] getCapsuleNames() {
+        String cNames[] = {
+            "FMG.Panda.Protocols.LFS21.ProtoLFSDataCapsule",
+            "FMG.Panda.Protocols.LFS21.AdaptorCapsule1",
+            "FMG.Panda.Protocols.LFS21.AdaptorCapsule2"
+        };
+        return cNames;
+    }
+    
     protected int getAppIPPort_ProtoDep() {
         return applicationIPPort;
     }

@@ -8,6 +8,7 @@ public class AdaptorCapsule2
 {
 
     static {
+        System.out.println("Calling loadLibrary for LFSfilt");
         System.loadLibrary("LFSfilt");
     }
     
