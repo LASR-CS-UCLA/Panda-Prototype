@@ -21,7 +21,7 @@ public class PandaAdaptorCapsule
         long startTime, endTime;
         
         startTime = theNode.time();
-        adapt();
+        data = adapt();
         endTime = theNode.time();
             
         adaptTime = endTime - startTime;
