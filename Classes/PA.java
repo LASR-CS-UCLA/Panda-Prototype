@@ -46,12 +46,12 @@ public class PA extends Application //implements Runnable
             Integer c= new Integer(0);
             DATACapsule capsule = (DATACapsule)cap;
             Address = capsule.getDst();
-            PORT = capsule.PORT;
+            PORT = capsule.srcIPPort;
             Port = c.toString(PORT);
             ByteArray B = new ByteArray(capsule.data,0);
             SID= new SessionID(capsule.SID);
             Adaptations = capsule.adaptations;
-            SrcAddress = c.toString(capsule.ADDRESS);
+            SrcAddress = c.toString(capsule.srcAntsAddr);
             Data = B.getString(0,0,B.length());
 
             if(capsule.getDst() == thisNode().getAddress()) {
@@ -63,15 +63,11 @@ public class PA extends Application //implements Runnable
 
                     // Masquerade as original source
                     DatagramSocketControl.addMasqueradePair(proxySock,
-                        // FIXME:  Just for now, while at home
-//                        ia, POUTport, InetAddress.getByName("iching"),
-                        ia, POUTport, InetAddress.getByName("localhost"),
+                        ia, POUTport, InetAddress.getByName("iching"),
                         PORT);
 
                     DatagramPacket toPIC = new
-                        // FIXME:  Just for now, while at home 
-//                        DatagramPacket(data, data.length, ia, POUTport);
-                        DatagramPacket(data, data.length, InetAddress.getByName("localhost"), POUTport);
+                        DatagramPacket(data, data.length, ia, POUTport);
 
                     proxySock.send(toPIC);
                 }
@@ -97,15 +93,17 @@ public class PA extends Application //implements Runnable
                 thisNode().getCache().put(SID.getSessionID(), 
                     sequence_adaptations,1000000);
 
-                DATACapsule capsule1 = new DATACapsule(port,
+                DATACapsule capsule1 = new DATACapsule(capsule.getDst(),
                     port,
-                    capsule.getDst(),
-                    capsule.data,
-                    PORT,
-                    capsule.ADDRESS,
+                    capsule.srcAntsAddr,
+                    port,
+                    capsule.destIPAddr,
+                    capsule.destIPPort,
+                    capsule.srcIPAddr,
+                    capsule.srcIPPort,
                     SID.getSessionID(),
-                    capsule.signal);
-
+                    capsule.planning,
+                    capsule.data);
 
                 capsule1.MergeSeqAdp(
                     capsule.adaptations.getString(0,0,capsule.adaptations.length()));

@@ -72,9 +72,30 @@ public class DATACapsule
 
     public DATACapsule() { }
 
-    public DATACapsule(short sa, short da, int na, ByteArray d, int port, int address,
-        String SID, int signal) {
-        super(sa, da, na, d, port, address, SID, signal);
+    public DATACapsule(int destAntsAddr,
+        short destAntsPort,
+        int srcAntsAddr,
+        short srcAntsPort,
+        String destIPAddr,
+        int destIPPort,
+        String srcIPAddr,
+        int srcIPPort,
+        String SID,
+        int planning,
+        ByteArray data) {
+
+        super(destAntsAddr,
+            destAntsPort,
+            srcAntsAddr,
+            srcAntsPort,
+            destIPAddr,
+            destIPPort,
+            srcIPAddr,
+            srcIPPort,
+            SID,
+            planning,
+            data);
     }
+    
 }
 

@@ -20,21 +20,36 @@ public class PandaDataCapsule extends Capsule
   
     protected int MAX_ADAPTATION_LENGTH = 100;
 
-    //public int number;
+    // public int number;
 
-    public short srcAntsPort;   // Source ANTS application port (PA port)
     public short destAntsPort;  // Destination ANTS application port (PA port)
-    public ByteArray data;
-    public String SID;
-    public ByteArray adaptations;
-    public int signal;
-    public int PORT;
-    public int ADDRESS;
+    public int srcAntsAddr;     // Source ANTS address; don't use Capsule.getSrc()
+    				// Get the ants dest using Capsule.getDst()
+    public short srcAntsPort;   // Source ANTS application port (PA port)
 
-    
+    public String srcIPAddr;    // Source IP Addr (as a string)
+    public int srcIPPort;       // Source IP Port
+    public String destIPAddr;    // Dest IP Addr (as a string)
+    public int destIPPort;       // Dest IP Port
+
+    public String SID;          // The Session ID (as a string)
+    public ByteArray data;      // Payload
+    public ByteArray adaptations; // Adaptations that have been performed
+    public int planning;        // 1 if is this a planning packet, 0 otherwise
+
+
     public int length() {
-        int s = Xdr.SHORT + Xdr.SHORT + Xdr.INT + Xdr.INT + Xdr.INT +
-            Xdr.STRING(SID) + Xdr.BYTEARRAY(adaptations) + Xdr.BYTEARRAY(data);
+        int s = Xdr.SHORT +
+            Xdr.SHORT +
+            Xdr.INT +
+            Xdr.STRING(srcIPAddr) +
+            Xdr.INT +
+            Xdr.STRING(destIPAddr) +
+            Xdr.INT +
+            Xdr.INT +
+            Xdr.STRING(SID) +
+            Xdr.BYTEARRAY(adaptations) +
+            Xdr.BYTEARRAY(data);
     
         return super.length() + s;
     }
@@ -45,9 +60,12 @@ public class PandaDataCapsule extends Capsule
 
         xdr.PUT(srcAntsPort);
         xdr.PUT(destAntsPort);
-        xdr.PUT(signal);
-        xdr.PUT(PORT);
-        xdr.PUT(ADDRESS);
+        xdr.PUT(planning);
+        xdr.PUT(srcIPAddr);
+        xdr.PUT(srcIPPort);
+        xdr.PUT(destIPAddr);
+        xdr.PUT(destIPPort);
+        xdr.PUT(srcAntsAddr);
         xdr.PUT(adaptations);
         xdr.PUT(SID);
         xdr.PUT(data);
@@ -61,9 +79,12 @@ public class PandaDataCapsule extends Capsule
 
         srcAntsPort = xdr.SHORT();
         destAntsPort = xdr.SHORT();
-        signal = xdr.INT();
-        PORT = xdr.INT();
-        ADDRESS = xdr.INT();
+        planning = xdr.INT();
+        srcIPAddr = xdr.STRING();
+        srcIPPort = xdr.INT();
+        destIPAddr = xdr.STRING();
+        destIPPort = xdr.INT();
+        srcAntsAddr = xdr.INT();
         adaptations=xdr.BYTEARRAY();
         SID=xdr.STRING();
         data = xdr.BYTEARRAY();
@@ -80,7 +101,7 @@ public class PandaDataCapsule extends Capsule
             AdaptationForward(n);
         } else if(this.getDst() == n.getAddress()){
             AdaptationBackward(n);
-        } else if(this.signal == 0) {
+        } else if(this.planning == 0) {
             // Intermediate node, and this is not a planning capsule
             AdaptationForward(n);
         }
@@ -96,7 +117,7 @@ public class PandaDataCapsule extends Capsule
             } else {
                 return true;
             }
-        } else if(this.signal == 1) {
+        } else if(this.planning == 1) {
             // Deliver to PA for planning
             if (n.deliverToApp(this, destAntsPort) == true) {
                 return true;
@@ -135,18 +156,33 @@ public class PandaDataCapsule extends Capsule
 
     public PandaDataCapsule() { }
 
-    public PandaDataCapsule(short sa, short da, int na, ByteArray d,
-        int port, int address, String SID, int signal) {
+    public PandaDataCapsule(int destAntsAddr,
+        short destAntsPort,
+        int srcAntsAddr,
+        short srcAntsPort,
+        String destIPAddr,
+        int destIPPort,
+        String srcIPAddr,
+        int srcIPPort,
+        String SID,
+        int planning,
+        ByteArray data) {
 
-        this.srcAntsPort = sa;
-        this.destAntsPort = da;
-        setDst(na);             // Set the (ants) destination node address
-        this.PORT=port;
-        this.ADDRESS=address;
-        this.SID=SID;
-        this.signal=signal;
-        this.data=d;
-        this.adaptations=new ByteArray(MAX_ADAPTATION_LENGTH);
+        setDst(destAntsAddr);             // Set the (ants) destination node address
+        this.destAntsPort = destAntsPort;
+        this.srcAntsAddr = srcAntsAddr;
+        this.srcAntsPort = srcAntsPort;
+        
+        this.destIPAddr = destIPAddr;
+        this.destIPPort = destIPPort;
+        this.srcIPAddr = srcIPAddr;
+        this.srcIPPort = srcIPPort;
+        
+        this.SID = SID;
+        this.planning = planning;
+        this.data = data;
+        
+        this.adaptations = new ByteArray(MAX_ADAPTATION_LENGTH);
         
         for(int i = 0; i < MAX_ADAPTATION_LENGTH; i++)
             adaptations.setByte(i, (byte) ' ');
@@ -177,13 +213,13 @@ public class PandaDataCapsule extends Capsule
         // Need to be adapted "backward".
         Integer c = new Integer(0);
         
-        if (signal == 1) {
-            // If it is signal capsule, it knows better what was done
+        if (planning == 1) {
+            // If it is planning capsule, it knows better what was done
             // to the data (in adaptations)
             String S = adaptations.getString(0, 0, adaptations.length());
             n.getCache().put(SID + "1", S, 1000000);
         } else {
-            // If it is not signal capsule, it "does not know" what
+            // If it is not planning capsule, it "does not know" what
             // was done
             String S = (String)n.getCache().get(SID + "1");
             if (S != null) {

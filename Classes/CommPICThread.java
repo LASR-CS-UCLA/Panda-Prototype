@@ -88,11 +88,11 @@ class CommPICThread extends Thread {
                 try {
                     withPIC.receive(PacketFromPIC);
                     
-                    InetAddress iaDestAddr= DatagramSocketControl.getLastRecvDestAddr(withPIC);
+                    InetAddress iaDestAddr =
+                        DatagramSocketControl.getLastRecvDestAddr(withPIC);
                     int iDestPort = DatagramSocketControl.getLastRecvDestPort(withPIC);
                     
                     srcPort = PacketFromPIC.getPort();
-                    
                     
                     // Check to see if it was a Close Message
                     byte[] bAddress = iaDestAddr.getAddress();
@@ -104,7 +104,11 @@ class CommPICThread extends Thread {
                     }
                     
                     
+                    String destIPAddr = iaDestAddr.toString();
+                    destIPAddr = destIPAddr.substring(destIPAddr.indexOf("/") + 1);
                     
+                    String srcIPAddr = PacketFromPIC.getAddress().toString();
+                    srcIPAddr = srcIPAddr.substring(srcIPAddr.indexOf("/") + 1);
                     
                     String Indata= new String(PacketFromPIC.getData(),0,
                         PacketFromPIC.getLength());
@@ -139,9 +143,13 @@ class CommPICThread extends Thread {
                     
                     // Sending fake capsule for the init. of the Node var.
                     // to be able to use Cache
-                    DATACapsule cap=new DATACapsule(port,port,
-                        p.thisNode().getAddress(),
-                        Buf,0,0,"",0);
+                    DATACapsule cap=new DATACapsule(p.thisNode().getAddress(), port,
+                        p.thisNode().getAddress(), port,
+                        "", 0,
+                        "", 0,
+                        "",
+                        0,
+                        Buf);
                     p.send(cap);
                     
                     // Capsule created
@@ -159,18 +167,17 @@ class CommPICThread extends Thread {
                     } catch(Exception e) {
                         System.err.println(e);
                     }
-                    DATACapsule capsule = new DATACapsule(port,
-                        port,
-                        tar,
-                        Buf,
-                        srcPort,
-                        n.getAddress(),
+                    DATACapsule capsule = new DATACapsule(tar, port,
+                        n.getAddress(), port,
+                        destIPAddr, iDestPort,
+                        srcIPAddr, srcPort,
                         SID.getSessionID(),
-                        signal);
-                    //  Capsule is sent
+                        signal,
+                        Buf);
                     p.thisNode().getCache().put(SID.getSessionID(), 
                         sequence_adaptations,
                         1000000);
+                    //  Capsule is sent
                     p.send(capsule);
                     count++;
                     p.pokaz(count, 
