@@ -82,9 +82,37 @@ public class VanManager {
   private native int vanFreeVlink (int vlink);
 
   private native String vanQueryStat(int vlink);
+  
 
   
+  public Integer getThroughput() {
+    return getField(vanQueryStat(Vlink), 1);
+  }
   
+  public Integer getEndEndDelay() {
+    return getField(vanQueryStat(Vlink), 2);
+  }
+  
+  public Integer getInterMessageDelay() {
+    return getField(vanQueryStat(Vlink), 3);
+  }
+  
+  public Integer getLoss() {
+    return getField(vanQueryStat(Vlink), 4);
+  }
+  
+  
+  
+  public Integer getField(String sds, int which) {
+    StringTokenizer st = new StringTokenizer(sds, new String(" "));
+    if(which > st.countTokens()) return new Integer(-1);
+    else {
+      for (int i = 1;i<which;i++)
+	st.nextToken();
+    }
+    return new Integer(st.nextToken());
+  }
+
   public void setMessageSize(int msgSize) {
     MessageSize = new Integer(msgSize);
   }
