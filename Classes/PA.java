@@ -23,7 +23,7 @@ public class PA extends Application //implements Runnable
     DATACapsule capsule;
     int Address;
     String Port ="";
-    int PORT;//Port for comm. with UA
+    int PORT;	//Port for comm. with UA
     ByteArray BA;
     SessionID SID;
     ByteArray Adaptations;
@@ -40,10 +40,9 @@ public class PA extends Application //implements Runnable
 
         super.receive(cap);
 
-        System.out.println("RECEIVED A ");
-
         if(cap instanceof DATACapsule) {
             count++;
+            
             Integer c= new Integer(0);
             DATACapsule capsule = (DATACapsule)cap;
             Address = capsule.getDst();
@@ -54,29 +53,22 @@ public class PA extends Application //implements Runnable
             Adaptations = capsule.adaptations;
             SrcAddress = c.toString(capsule.ADDRESS);
             Data = B.getString(0,0,B.length());
-            //System.out.println("NOW we are here"+Data);
 
             if(capsule.getDst() == thisNode().getAddress()) {
                 // the capsule arrived to its destination
-                //System.out.println("SSSSSSSSSSS");
                 try {
-                    Data = SrcAddress+" "+Port+" "+Data; // Packet for PIC
-                    //System.out.println("A Teper "+Data);
                     InetAddress ia = InetAddress.getLocalHost();
                     byte[] data = new byte[Data.length()];
                     Data.getBytes(0, Data.length(), data,0);
-                    //System.out.println(new String(data));
 
+                    // Masquerade as original source
                     DatagramSocketControl.addMasqueradePair(proxySock,
                         ia, POUTport, InetAddress.getByName("iching"),
                         PORT);
 
-                    System.out.println("Sending pkt to destination:  " + ia.toString() + POUTport);
-                    
                     DatagramPacket toPIC = new 
                         DatagramPacket(data, data.length, ia, POUTport);
 
-                    // Need to set masquerade...
                     proxySock.send(toPIC);
                 }
                 catch(IOException e) {
@@ -87,7 +79,6 @@ public class PA extends Application //implements Runnable
             } else {
                 // the capsule visted this PA just for 
                 // planning/adaptation
-                //System.out.println("HERE HERE");
                 sequence_adaptations = AskPOC(c.toString(Address), 
                     Port, 
                     Data, 
@@ -101,9 +92,6 @@ public class PA extends Application //implements Runnable
 
                 thisNode().getCache().put(SID.getSessionID(), 
                     sequence_adaptations,1000000);
-                //System.out.println("SID ADAPT "+SID.getSessionID()+
-                //			   " "+sequence_adaptations);
-                //thisNode().ALEX.put(SID.getSessionID(), sequence_adaptations);
 
                 DATACapsule capsule1 = new DATACapsule(port,
                     port,
@@ -117,10 +105,9 @@ public class PA extends Application //implements Runnable
 
                 capsule1.MergeSeqAdp(
                     capsule.adaptations.getString(0,0,capsule.adaptations.length()));
-                //System.out.println("AABBAA "+capsule1.adaptations);
+                
                 send(capsule1);
             }
-            //System.out.println("DATA DATA DATA "+Data);
             pokaz(count, 
                 SrcAddress, 
                 Integer.toString(Address),
@@ -147,7 +134,6 @@ public class PA extends Application //implements Runnable
         dst_address.setText(Address);
         home_address.setText(Add);
         UAPort.setText(Port);
-        //System.out.println("AGAIN DATA "+Data);
         string_data.setText(Data);
         Local_adaptation.setText(sequence_adaptations);
         Accum_adaptation.setText(Adaptations);
