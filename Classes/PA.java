@@ -263,16 +263,29 @@ public class PA extends Application //implements Runnable
         // Register the Protocol
         try {
             String tmp = protocolName;
-            Class protoClass = Class.forName(tmp);
-            theProtocol = (PandaProtocol) protoClass.newInstance();
-            thisNode().register((Protocol) theProtocol);
-
-            Class pDataCapClass;
+            Class protoClass, pDataCapClass;
+            
             if (tmp.equals("FMG.Panda.PandaProtocol")) {
-                pDataCapClass = Class.forName("FMG.Panda.PandaDataCapsule");
+                // Default protocol
+                protoClass = Class.forName(tmp);
+                theProtocol = (PandaProtocol) protoClass.newInstance();
+                thisNode().register((Protocol) theProtocol);
+
+                // Set the name of the DataCapsule
+                tmp = "FMG.Panda.PandaDataCapsule";
             } else {
-                pDataCapClass = Class.forName(tmp + "DataCapsule");
+                // Using new protocol, put on the correct prefix
+                tmp = "FMG.Panda.Protocols." + tmp;
+                protoClass = Class.forName(tmp);
+                theProtocol = (PandaProtocol) protoClass.newInstance();
+                thisNode().register((Protocol) theProtocol);
+
+                // Set the name of the DataCapsule
+                tmp = tmp + "DataCapsule";
             }
+
+            // Get the constructor for the DataCapsule
+            pDataCapClass = Class.forName(tmp);
             pDataCapConstructor =
                 pDataCapClass.getConstructor(PandaDataCapsule.getConstructorArgs());
             
