@@ -15,15 +15,16 @@ public class UAReceiver {
     try {
       DatagramSocket ds=new DatagramSocket(port);
       byte[] buffer = new byte[len];
+      System.out.println("UAReceiver-PIC: Wait for a message on port:  " + ds.getLocalPort());
+
       while (true) {
 	incoming = new DatagramPacket(buffer, buffer.length);
-	System.out.println("UAReceiver-PIC: Wait for a message on port:  " + ds.getLocalPort());
 	try {
 	  ds.receive(incoming);
-	  String S=new String(incoming.getData());
-	  System.out.println("UAReceiver-PIC: Received "+S);
-          System.out.println("UAReceiver packet from port:  " + incoming.getAddress().getHostName() + ':' + incoming.getPort());
-	  System.out.println();
+	  String S = new String(incoming.getData());
+	  System.out.println("Received:  " + S);
+          // System.out.println("UAReceiver packet from port:  " + incoming.getAddress().getHostName() + ':' + incoming.getPort());
+	  // System.out.println();
 	}
 	catch (IOException e) {
 	  System.err.println(e);
