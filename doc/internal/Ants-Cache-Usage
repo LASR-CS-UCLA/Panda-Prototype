@@ -1,0 +1,32 @@
+Using the ANTS Cache:
+
+There are 2 methods for getting items from the cache:
+get(Object) - Get an Item with the key
+get(byte[], Object) - Get an item from another protocol ID.  This protocol
+   ID must be the same byte[] object that is returned from Capsule.pid()
+
+When putting items into the cache, the cache uses Node.context
+to find out what protocol ID to put this item as in the cache.
+Node.context is set when a Node.send() is called from the Ants application
+to send a capsule.  Thus, when putting something in the cache from
+the Capsule.evaluate() level, you don't need to worry about the
+Protocol ID; it's the PID of the capsule.  But when putting something
+in the cache form the Ants Application level, you have to make sure
+that Node.context is set to the correct PID/Capsule type by sending
+a fake capsule using Node.send().
+
+There are 2 methods for putting something into the cache:
+put(Object, int) - Put with object duration
+put(object, int, int) - Put with object duration and an access level
+
+By default, items are placed into the cache and can only be read by
+a capsule in the same protocol.  If you want the object to be read
+by a capsule in another protocol, you must set the access level accordingly.
+You should be able to set the access level during put (using the 2nd put
+variant), but for some reason this doesn't work.  Make sure you call
+NodeCache.setAccess() if you want to set the object as shared.
+
+To access in another protocol, you need to add a public static method
+to the capsule that put the item into the cache that returns the PID
+of the capusle.  Secondly, you need to add this capsule (the one that
+put the item into the cache) into the other protocol.

@@ -1,0 +1,16 @@
+In Ants, there is a maximum size for a code group and I've been running
+into this limit.  I'm currently compiling all my code -g (debugging) and
+this may have something to do with it.  There are approximately
+10-12 capsule types in my codegroup.
+
+The error message you'll get is not very intuitive.  It's something like
+"Bad Code Group Identifier".  Try running your code again, but with
+a smaller amount of capsule types in your codegroup to see if this
+is the problem.
+
+I've expanded the size now twice in Ants to allow for larger codegroups
+by changing the files:
+ants/CodeGroup.java (variable CHUCK)
+ants/DLBootstrapCapsule (variable DLRESOURCES)
+
+VEF - Wed Feb 17 10:24:26 PST 1999

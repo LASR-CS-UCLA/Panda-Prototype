@@ -17,10 +17,16 @@ What kind of persistance?  Is this provided by the Panda Application
 or by something external?  Are there external applications that
 the PAC can access for something like replication caching?
 
-* TCP
+* TCP (also see reliable, in-order delivery)
 What do we need to support TCP?  How do we support TCP, at the level
-that Conductor does or at the IP packet layer?  How do we do
-reliable, inorder delivery in an Active Network?  As an adaptor?
+that Conductor does or at the IP packet layer?
+
+* Reliable, in-order delivery and ACKs.
+This could be used on top of UDP or to implement TCP.
+How do we do reliable, inorder delivery in an Active Network?
+As an adaptor?  What about retransmissions and fragmentation?
+How do we identify parts of the data stream?  How does Conductor
+solve these problems
 
 * Multicast Support
 What kind of multicast support do we need?  How do we determine
@@ -31,3 +37,9 @@ sending trees?
 What does the POC need to observe?  Does it observe just local or also 
 remote conditions?  What is the communication between POC and PAC look
 like?  What if some adaptor type wants some information from the POC too?
+
+* Adaptor Sepcification (See Group Meeting on Feb 12, 1999)
+Currently adaptors are specified by unique numbers for a given 
+application specific protocol.  In the plan can we use the Class name
+as an identifier for the adaptor we want to run, and then use
+Class.forName() to run the adaptor?
