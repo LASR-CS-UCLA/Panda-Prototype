@@ -1,5 +1,5 @@
 /* 
- *  $Id: UDPChannel.java,v 1.1 1998/10/30 18:42:42 ferreria Exp $
+ *  $Id: UDPChannel.java,v 1.2 1998/11/10 17:05:56 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -30,7 +30,7 @@ import java.io.*;
 public class UDPChannel
   extends Channel
 {
-  static final int BUFSIZE = 1500;
+  static final int BUFSIZE = 65535;
   DatagramSocket dsock;
   
   public boolean send(byte[] buf, int length, ChannelAddress dst) {

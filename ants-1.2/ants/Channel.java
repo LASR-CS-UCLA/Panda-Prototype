@@ -1,5 +1,5 @@
 /* 
- *  $Id: Channel.java,v 1.1 1998/10/30 18:42:24 ferreria Exp $
+ *  $Id: Channel.java,v 1.2 1998/11/10 17:05:56 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -51,7 +51,7 @@ public abstract class Channel
   private static int ANTSVERSION = 0x00010002;
 
   public Xdr encode(Capsule cap) {
-    short packetLen;
+    int packetLen;
 
     // source, etc. must be set already
     if (cap.src == 0) {
@@ -75,10 +75,10 @@ public abstract class Channel
       // SEARCH FOR SOURCE AND DEST OPTIONS AND CHANGE VALUES ACCORDINGLY
       xdr.index += Xdr.INT;
       short headerLen = xdr.SHORT();
-      packetLen = (short)(headerLen * Xdr.INT + Xdr.INT + cap.length());
+      packetLen = (headerLen * Xdr.INT + Xdr.SHORT + Xdr.INT + cap.length());
       xdr.len = packetLen;
       xdr.PUT(packetLen);
-      while (xdr.index < headerLen * Xdr.INT) {
+      while (xdr.index < headerLen * Xdr.INT + Xdr.SHORT) {
 	short optType = (short)(xdr.SHORT() & 0x3FFF);
 	short optLen = xdr.SHORT();
 	if (optType == DESTOPTTYPE) {
@@ -89,10 +89,10 @@ public abstract class Channel
 	  xdr.index += (optLen - 1) * Xdr.INT;
 	}
       }
-      xdr.index = headerLen * Xdr.INT + Xdr.INT;
+      xdr.index = headerLen * Xdr.INT + Xdr.INT + Xdr.SHORT;
     }
     else {
-      packetLen = (short)(32 + Xdr.INT + cap.length());
+      packetLen = (32 + Xdr.INT + Xdr.SHORT + cap.length());
       xdr = new Xdr(txbuf, 0, packetLen);
       // Insert Header
       xdr.PUT(ANEPVERSION);
@@ -128,14 +128,14 @@ public abstract class Channel
     boolean discard = (xdr.BYTE() & 0x80) != 0;
     short typeID = xdr.SHORT();
     short headerLen = xdr.SHORT();
-    xdr.index += Xdr.SHORT;     // Skip packet length field
+    xdr.index += Xdr.INT;     // Skip packet length field
     
     if (typeID != ANTSTYPE) {
       if (discard)
 	throw new Exception("Unknown type discard");
       else {
 	int dest = 0;
-	while (xdr.index < headerLen * Xdr.INT) {
+	while (xdr.index < headerLen * Xdr.INT + Xdr.SHORT) {
 	  short flagsAndType = xdr.SHORT();
 	  boolean optPrivate = (flagsAndType & 0x8000) != 0;
 	  boolean optDiscard = (flagsAndType & 0x4000) != 0;	
@@ -173,9 +173,9 @@ public abstract class Channel
     }
     
     Method m = codecache.fastLookup(xdr.buf, xdr.offset +
-				    headerLen * Xdr.INT + Xdr.INT);
+				    headerLen * Xdr.INT + Xdr.INT + Xdr.SHORT);
 
-    xdr.index = headerLen * Xdr.INT;
+    xdr.index = (headerLen * Xdr.INT) + Xdr.SHORT;
 
     if (xdr.INT() != ANTSVERSION)
       throw new Exception("Wrong ANTS version");
