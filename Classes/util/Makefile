@@ -1,0 +1,16 @@
+
+TARGETS =	InetAddrUtil.class \
+
+.SUFFIXES: .java .class
+
+all:	$(TARGETS)
+
+tags:
+	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	find . -name CVS -prune -o -name "*.java" -print | etags -
+
+clean:
+	rm -f $(TARGETS)
+
+.java.class:
+	javac $(JFLAGS) -g $<
