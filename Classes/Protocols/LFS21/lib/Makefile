@@ -4,7 +4,7 @@ INCLUDES = -I/usr/local/java/include/ \
 OBJS = 	FMG_Panda_Protocols_LFS21_AdaptorCapsule2.o \
 	filter_agent.o
 
-CFLAGS = -DDEBUG -DBIGSOCKS
+CFLAGS = -DDEBUG
 
 all: libLFSfilt.so.1.0
 
