@@ -1,0 +1,14 @@
+#!/bin/sh
+
+export CLASSPATH=/home/tullmann/janos/src/Panda:/home/tullmann/janos/src/Panda/ants
+export LD_LIBRARY_PATH=/home/tullmann/java/alta/jdks/FreeBSD-i386/kaffe-1.1-kaffe-jit-debug/lib:/home/tullmann/janos/src/Panda/Panda-Jun18-1999/Classes/utah/FMG/Panda/
+export JAVA_HOME=/home/tullmann/java/alta/jdks/FreeBSD-i386/kaffe-1.1-kaffe-jit-debug
+export KAFFEHOME=/home/tullmann/java/alta/jdks/FreeBSD-i386/kaffe-1.1-kaffe-jit-debug
+export PATH=${PATH}:/home/tullmann/java/alta/jdks/FreeBSD-i386/kaffe-1.1-kaffe-jit-debug/bin/
+
+#exec ktrace -f /tmp/foo kaffe $*
+#export KAFFE_DEBUG=gdb
+exec kaffe $*
+
+#eof
+
