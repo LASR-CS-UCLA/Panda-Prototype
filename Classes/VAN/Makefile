@@ -22,14 +22,10 @@ jni:
 	javah -jni FMG.Panda.VAN.VanManager
 
 clean:
-	rm -f libVanApi.so VANApi.o *.class
+	rm -f libVanApi.so VANApi.o *.class FMG_Panda_VAN_VanManager.h
 
 .cc.o:
 	g++ -fPIC -c $(INCLUDES) $(CFLAGS) $<
 
 .java.class: 
 	javac -g $<
-
-
-
-

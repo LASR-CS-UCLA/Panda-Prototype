@@ -25,7 +25,6 @@ import java.lang.*;
 
 public class VanManager { 
     
-    
     private Integer MessageSize;
     private int Van, Vnode1, Vnode2, Vport1, Vport2, Vlink;    
     
@@ -60,6 +59,8 @@ public class VanManager {
     private native String vanQueryName (int van);
     
     private native int vanInitVnode (String host, String name, int van, String engine);
+
+    private native int vanConfVnode(int vnode, String code);
     
     private native int vanFreeVnode (int vnode);
     
@@ -176,12 +177,16 @@ public class VanManager {
         
         Van = vanInitVsrvr(node1, Vanname, 0);
         if(Van == 0) return 0;
+        
         Vnode1 = vanInitVnode(node1, Vnode1name, Van, new String("vnode_tap.so"));
         if(Vnode1 == 0) return 0;
+        
         Vnode2 = vanInitVnode(node2, Vnode2name, Van, new String("vnode_tap.so"));
         if(Vnode2 == 0) return 0;
+        
         Vport1 = vanInitVport(new String("eth"), new String("vport1"), Vnode1);
         if(Vport1 == 0) return 0;
+        
         Vport2 = vanInitVport(new String("eth"), new String("vport1"), Vnode2);
         if(Vport2 == 0) return 0;
         
@@ -197,8 +202,16 @@ public class VanManager {
 	 */
 
         // Don't forget the spaces between numbers in the qospec!!!
-        Vlink = vanInitVlink(Vport1, Vport2, new String("vlink_qos.so"), new String("5" + " " + rate.toString() + " " + rate.toString() + " " + (new Integer(rate.intValue() * 2)).toString() + " " + "3 10 300" + " " + messagesize.toString()));
+        Vlink = vanInitVlink(Vport1, Vport2, new String("vlink_qos.so"),
+            new String("5" + " " +
+                rate.toString() + " " +
+                rate.toString() + " " +
+                (new Integer(rate.intValue() * 2)).toString() + " "
+                + "3 10 300" + " " +
+                messagesize.toString()));
+        
         if(Vlink == 0) return 0;
+        
         MessageSize = new Integer(messagesize.intValue());
         return 1;
     }
@@ -210,5 +223,7 @@ public class VanManager {
         String node2 = new String("moe1");
         // vm.setupUDPLink(node2, node1);
         vm.setupQOSLink(node2, node1, new Integer(100), new Integer(4096));
+
+        // vm.vanConfVnode(vm.Vnode2, "/sbin/route add default gw 12.0.0.1");
     }
 }

@@ -7,7 +7,7 @@
 /**
    demo credential structure
 **/
-vcrd_t vcrd = {0,0,8,"vandemo"};
+vcrd_t vcrd = {0, 0, 8, "vandemo"};
 
 /** vanInitVsrver **
  ** This method is called to initialize the VAN.  The parameters
@@ -96,6 +96,17 @@ JNIEXPORT jint JNICALL Java_FMG_Panda_VAN_VanManager_vanFreeVnode
     
 }
 
+JNIEXPORT jint JNICALL Java_FMG_Panda_VAN_VanManager_vanConfVnode
+(JNIEnv *env, jobject VanMgrObj, jint targetvnode, jstring code) {
+    int ret;
+    char *codetosend = (char *) env->GetStringUTFChars(code, NULL); //byte buffers
+    
+    ret = vn_conf_vnode((xhdl_t*) targetvnode, codetosend, &vcrd);
+    
+    env->ReleaseStringUTFChars(code, codetosend);
+
+    return (jint) ret;
+}
 
 JNIEXPORT jint JNICALL Java_FMG_Panda_VAN_VanManager_vanInitVport
 (JNIEnv *env, jobject VanMgrObj, jstring type, jstring name, jint vnode) {
