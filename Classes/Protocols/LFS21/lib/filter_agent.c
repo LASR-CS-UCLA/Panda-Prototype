@@ -306,10 +306,11 @@ void filterMacroBlock(int in_index, int out_index)
                 if (quantizer<1)
                     quantizer=1;
                 
-                RLtable[blockno][RSno-shift].level=(SLICE_quant*RLtable[blockno][RSno].level)/(quantizer);
-                RLtable[blockno][RSno-shift].run=RLtable[blockno][RSno].run;
+                RLtable[blockno][RSno-shift].level =
+                    (SLICE_quant*RLtable[blockno][RSno].level)/(quantizer);
+                RLtable[blockno][RSno-shift].run = RLtable[blockno][RSno].run;
                 
-                if (RLtable[blockno][RSno-shift].level==0) {
+                if (RLtable[blockno][RSno-shift].level == 0) {
                     if (RSno==63) { 
                         RLtable[blockno][RSno].run=0;
                         break;
@@ -592,21 +593,22 @@ void encodeMacroBlock(int *out_index, int *bit_offset)
 
 void processPicture(int *in_index, int *out_index)
 {
-    int in_offset, out_offset, mcu, temp_ref, pict_type, vbv_delay,code,extra, x_info, dum_off, old_q;
+    int in_offset, out_offset, mcu, temp_ref, pict_type, vbv_delay, code;
+    int extra, x_info, dum_off, old_q;
 
-    slice_no=0;
-    stuffing=0;
-    MB_quant=0;
+    slice_no = 0;
+    stuffing = 0;
+    MB_quant = 0;
   
-    box_x=6;
-    box_y=4;
-    box_dx=10;
-    box_dy=10;
+    box_x = 6;
+    box_y = 4;
+    box_dx = 10;
+    box_dy = 10;
 
-    in_offset=0;
-    out_offset=0;
+    in_offset = 0;
+    out_offset = 0;
 
-    *in_index=*in_index+1;
+    *in_index = *in_index+1;
 
     /* copy temporal reference, picture type, vbv _delay */
     GET_NEXT_N(in_index, &in_offset, 10, &temp_ref);
@@ -618,7 +620,7 @@ void processPicture(int *in_index, int *out_index)
     out_buffer[*out_index+1]=0;
     out_buffer[*out_index+2]=1;
     out_buffer[*out_index+3]=0;
-    *out_index=*out_index+4;
+    *out_index = *out_index+4;
     PUT_NEXT_N(out_index, &out_offset, temp_ref, 10);
     PUT_NEXT_N(out_index, &out_offset, pict_type, 3);
     PUT_NEXT_N(out_index, &out_offset, vbv_delay, 16);
@@ -627,7 +629,7 @@ void processPicture(int *in_index, int *out_index)
     GET_NEXT_N(in_index, &in_offset, 1, &extra);
     PUT_NEXT_N(out_index, &out_offset, extra, 1);
 
-    while (extra==1) {
+    while(extra == 1) {
         /* copy extra info field   */
         GET_NEXT_N(in_index, &in_offset, 8, &x_info);
         PUT_NEXT_N(out_index, &out_offset, x_info, 8);
@@ -638,26 +640,25 @@ void processPicture(int *in_index, int *out_index)
 
     /* check for extension and user data */ 
     code = next_start_code(in_index);
-    if (code==EXT_START_CODE) {
-        copyOtherHeader(in_index,out_index);
+    if (code == EXT_START_CODE) {
+        copyOtherHeader(in_index, out_index);
     } else {
-        *in_index=*in_index-3;
+        *in_index = *in_index - 3;
     }
 
     code = next_start_code(in_index);
-    if (code==USER_START_CODE) {
-        copyOtherHeader(in_index,out_index);
+    if (code == USER_START_CODE) {
+        copyOtherHeader(in_index, out_index);
     } else {
-        *in_index=*in_index-3;
+        *in_index = *in_index - 3;
     }
 
     no_of_mcus = ((pels_per_line+15)/16)*((no_of_lines+15)/16);
 
-    mcu=0;
-    in_offset=0;
-
+    mcu = 0;
+    in_offset = 0;
  
-    while (mcu<no_of_mcus) {
+    while (mcu < no_of_mcus) {
         /* check for slice header */
         stuffing=0;
         MB_quant=0;
@@ -693,7 +694,10 @@ void processPicture(int *in_index, int *out_index)
         if (Q_FACTOR<63) 
             old_q=Q_FACTOR;
         
-        if ((mcu%((pels_per_line+15)/16)>box_y) && (mcu%((pels_per_line+15)/16)<(box_y+box_dy)) && (mcu/((pels_per_line+15)/16)>box_x) && (mcu/((pels_per_line+15)/16)<(box_x+box_dx)))
+        if ((mcu%((pels_per_line+15)/16)>box_y) &&
+            (mcu%((pels_per_line+15)/16)<(box_y+box_dy)) &&
+            (mcu/((pels_per_line+15)/16)>box_x) &&
+            (mcu/((pels_per_line+15)/16)<(box_x+box_dx)))
             Q_FACTOR=63;
         else
             Q_FACTOR=old_q;
@@ -704,8 +708,8 @@ void processPicture(int *in_index, int *out_index)
         encodeMacroBlock(out_index,&out_offset);
     }
     
-    if (out_offset!=0)
-        *out_index=*out_index+1;
+    if (out_offset != 0)
+        *out_index = *out_index+1;
 }
 
 
