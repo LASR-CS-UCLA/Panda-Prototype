@@ -89,6 +89,20 @@ public class UserPlan extends PandaDataCapsule
             
             fromPA = false;
             thePlan.getFromCache();
+
+            // Fake multicast routing...
+            Integer altDest = thePlan.getAltDestFromCache();
+            if (altDest != null) {
+                int origDest = getDst();
+
+                // Need to fix addresses in the capsule
+                // Both here and in PandaDataCapsule.java
+                setDst(altDest.intValue());
+                System.out.println("Got Alternate Destination: " + altDest);
+                theNode.routeForNode(this, altDest.intValue());
+                setDst(origDest);
+            }
+            
             return theNode.routeForNode(this, getDst());
         }
     }

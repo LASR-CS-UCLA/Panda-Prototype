@@ -1,3 +1,5 @@
+JFLAGS =	-g
+
 TARGETS =	PlanHashCapsule.class \
 		UserPlan.class \
 		UserPlanProtocol.class
@@ -14,4 +16,4 @@ clean:
 	rm -f $(TARGETS) TAGS *.routes *.log
 
 .java.class:
-	javac $(JFLAGS) -g $<
+	javac $(JFLAGS) $<

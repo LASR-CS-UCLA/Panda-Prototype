@@ -131,10 +131,19 @@ public class PlanHashCapsule extends Capsule
         // the pid when getting something from the cache
         String seqAdapts = (String) theNode.getCache().get(pid(), SID);
 
+        if (seqAdapts == null) {
+            return null;
+        }
+
         // Put it into the Hashtable
         put(seqAdapts);
 
         return seqAdapts;
+    }
+
+    // For Fake Multicast routing
+    public Integer getAltDestFromCache() {
+        return (Integer) theNode.getCache().get(pid(), "altDest");
     }
 
     public String putInCache(String seqAdapts) {
