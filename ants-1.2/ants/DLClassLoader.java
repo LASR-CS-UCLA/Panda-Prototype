@@ -1,5 +1,5 @@
 /* 
- *  $Id: DLClassLoader.java,v 1.3 1999/06/24 19:19:26 ferreria Exp $
+ *  $Id: DLClassLoader.java,v 1.4 1999/07/13 19:08:03 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -152,7 +152,7 @@ final class DLClassLoader extends ClassLoader {
         sharedRegistry.put(name, cl);
     
         if (resolve) {
-            debug("loadClass: calling resolveClass for"+ name);
+            debug("loadClass: calling resolveClass for "+ name);
             resolveClass(cl);
         }
 

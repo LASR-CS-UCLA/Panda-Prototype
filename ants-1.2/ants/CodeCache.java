@@ -1,5 +1,5 @@
 /* 
- *  $Id: CodeCache.java,v 1.1 1998/10/30 18:42:25 ferreria Exp $
+ *  $Id: CodeCache.java,v 1.2 1999/07/13 19:08:03 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -27,7 +27,7 @@ import java.util.Hashtable;
  */
 
 
-class CodeCache {
+public class CodeCache {
   private Method[] buckets;
   private Hashtable groups;
   private CodeGroup head;

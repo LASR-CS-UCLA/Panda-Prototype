@@ -1,5 +1,5 @@
 /* 
- *  $Id: DLResponseCapsule.java,v 1.1 1998/10/30 18:42:29 ferreria Exp $
+ *  $Id: DLResponseCapsule.java,v 1.2 1999/07/13 19:08:03 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -88,6 +88,9 @@ public class DLResponseCapsule extends Capsule {
   }
   
   public boolean evaluate(Node n) {
+    if (getDst() != n.getAddress())
+        return n.routeForNode(this, getDst());
+      
     if (Entity.LOGGING)
       n.log(Entity.L[0], "decode: received DLResponse "+
 	    target +" from "+ NodeAddress.toString(getSrc()));

@@ -1,5 +1,5 @@
 /* 
- *  $Id: Node.java,v 1.3 1999/02/22 23:15:58 ferreria Exp $
+ *  $Id: Node.java,v 1.4 1999/07/13 19:08:04 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -91,7 +91,7 @@ public class Node
     return cache;
   }
   
-  CodeCache capsuleCode;
+  public CodeCache capsuleCode;
   
   public void setArgs(KeyArgs k) 
     throws Exception

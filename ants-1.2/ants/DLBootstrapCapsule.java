@@ -1,5 +1,5 @@
 /* 
- *  $Id: DLBootstrapCapsule.java,v 1.3 1999/04/21 18:43:38 ferreria Exp $
+ *  $Id: DLBootstrapCapsule.java,v 1.4 1999/07/13 19:08:03 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -26,7 +26,7 @@ package ants;
  * @author David Wetherall
  */
 
-final class DLBootstrapCapsule extends Capsule {
+public final class DLBootstrapCapsule extends Capsule {
 
   // WARNING: this is a builtin capsule, whose version number
   // must be manually kept in synch with  its functionality
@@ -42,6 +42,9 @@ final class DLBootstrapCapsule extends Capsule {
   final static int DLRESOURCES = 512; // For LARGE code groups - VEF
   Method dload;
   Xdr buf;
+
+  // Node address to download code from.  0 if previous node
+  int destAddr = 0;
 
   final private static int RFCUTOFF = 16;
   private boolean reduceFreq(int repeat) {
@@ -60,7 +63,6 @@ final class DLBootstrapCapsule extends Capsule {
 
   /** Send the indicated DL request */
   public boolean evaluate(Node n) {
-
     // place a new method in the cache the first time
     if (dload == null) {
 
@@ -83,21 +85,28 @@ final class DLBootstrapCapsule extends Capsule {
       // hasn't been identified; merge when it is.
       
       // note: this copies the buf before it is reused
-      if (dload.group == null)
-	dload.enqueue(buf);
-      else
-	dload.group.enqueue(dload, buf);
+      if (buf != null) {
+        if (dload.group == null)
+	  dload.enqueue(buf);
+        else
+  	  dload.group.enqueue(dload, buf);
+      }
       
       DLRequestCapsule r = new DLRequestCapsule(dload);
       r.prime(this);
-      int reverse = Capsule.peekPrevious(buf);
+      if (destAddr == 0) {
+          destAddr = Capsule.peekPrevious(buf);
+      }
+
+      r.src = n.getAddress();
+      r.setDst(destAddr);
       
       if (Entity.LOGGING)
 	Entity.info("DLBootstrapCapsule: sending DLRequestCapsule " +
-		    dload.methodID +" to " + NodeAddress.toString(reverse) +
+		    dload.methodID +" to " + NodeAddress.toString(destAddr) +
 		    " (" + dload.repeat +" trigger)");
       
-      return n.routeForNode(r, reverse);
+      return n.routeForNode(r, destAddr);
     }
 
     // for excess triggers, just ignore
@@ -109,10 +118,20 @@ final class DLBootstrapCapsule extends Capsule {
    * to evaluate so that DL appears as regular capsule processing.
    */
 
-  DLBootstrapCapsule(Method dload, Xdr buf, int node) {
+  public DLBootstrapCapsule(Method dload, Xdr buf, int node) {
     this.prime(node, DLRESOURCES); // priveleged version
     this.dload = dload; 
     this.buf = buf;
     saveBuffer = true;
+  }
+
+
+    /**
+     * This constructor is used to load a Method from the node
+     * destAddr.
+     */
+  public DLBootstrapCapsule(Method dload, Xdr buf, int node, int destAddr) {
+    this(dload, buf, node);
+    this.destAddr = destAddr;
   }
 }

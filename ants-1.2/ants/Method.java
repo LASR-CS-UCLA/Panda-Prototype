@@ -1,5 +1,5 @@
 /* 
- *  $Id: Method.java,v 1.2 1998/10/30 18:45:45 ferreria Exp $
+ *  $Id: Method.java,v 1.3 1999/07/13 19:08:03 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -30,7 +30,7 @@ import utils.*;
  * @author David Wetherall
  */
 
-final class Method {
+public final class Method {
 
   // the parts of method have package access since it may be in many
   // different states of completion during code loading and protocol
@@ -38,7 +38,7 @@ final class Method {
 
   byte[] code;
   String _cn;
-  Class cl;
+  public Class cl;
   TypeID codeID;
   int hash;
   TypeID methodID;
@@ -137,7 +137,7 @@ final class Method {
     waiters = null;
   }
   
-  Method(TypeID methodID) {
+  public Method(TypeID methodID) {
     this.methodID = methodID;
     this.waiters = new Vector();
     this.repeat = 0;

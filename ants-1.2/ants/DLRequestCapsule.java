@@ -1,5 +1,5 @@
 /* 
- *  $Id: DLRequestCapsule.java,v 1.1 1998/10/30 18:42:29 ferreria Exp $
+ *  $Id: DLRequestCapsule.java,v 1.2 1999/07/13 19:08:03 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -64,6 +64,9 @@ final class DLRequestCapsule extends Capsule {
   }
 
   public boolean evaluate(Node n) {
+    if (n.getAddress() != getDst())
+        return n.routeForNode(this, getDst());
+    
     boolean ret = true;
 
     Method m = n.capsuleCode.lookup(target);
@@ -116,7 +119,9 @@ final class DLRequestCapsule extends Capsule {
 	  
 	  Capsule dl = new DLResponseCapsule(mm, idx, p, l); 
 	  dl.prime(this);
-	  boolean sent = n.routeForNode(dl, getPrevious());
+          dl.src = n.getAddress();
+          dl.setDst(getSrc());
+	  boolean sent = n.routeForNode(dl, getSrc());
 	  ret = ret && sent;
 	  idx++;
 	}
