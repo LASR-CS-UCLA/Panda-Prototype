@@ -1,5 +1,5 @@
 /* 
- *  $Id: DLBootstrapCapsule.java,v 1.1 1998/10/30 18:42:27 ferreria Exp $
+ *  $Id: DLBootstrapCapsule.java,v 1.2 1999/02/22 23:15:56 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -38,7 +38,8 @@ final class DLBootstrapCapsule extends Capsule {
   final private static byte[] PID = findPID("ants.DLBootstrapCapsule");
   protected byte[] pid() { return PID; }
 
-  final static int DLRESOURCES = 64; // will limit size of code group
+//  final static int DLRESOURCES = 64; // will limit size of code group
+  final static int DLRESOURCES = 256; // For LARGE code groups - VEF
   Method dload;
   Xdr buf;
 

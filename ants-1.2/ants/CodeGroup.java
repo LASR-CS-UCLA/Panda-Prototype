@@ -1,5 +1,5 @@
 /* 
- *  $Id: CodeGroup.java,v 1.1 1998/10/30 18:42:26 ferreria Exp $
+ *  $Id: CodeGroup.java,v 1.2 1999/02/22 23:15:55 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -93,7 +93,8 @@ class CodeGroup {
       throw new Exception("CodeGroup "+ groupID +" too long");
   }
 
-  final static int CHUNK = 1024;
+//  final static int CHUNK = 1024;
+  final static int CHUNK = 4096;	// For larger code groups - VEF
 
   final short part(int i) {
     return (short)((1<<i) | (-1)<<chunks);

@@ -1,5 +1,5 @@
 /* 
- *  $Id: Manager.java,v 1.1 1998/10/30 18:42:33 ferreria Exp $
+ *  $Id: Manager.java,v 1.2 1999/02/22 23:15:57 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -22,28 +22,7 @@ import java.util.Date;
 
 import utils.*;
 
-
-class EntityList {
-  Entity entity;
-  EntityList next;
-
-  public EntityList(Entity e) {
-    this(e, null);
-  }
-
-  public EntityList(Entity e, EntityList el) {
-    entity = e;
-    next = el;
-  }
-
-  public int length() {
-    int i = 1;
-    EntityList c = next;
-    while (c != null) { c = c.next; i++; }
-    return i;
-  }
-}
-
+/* Class EntityList was here before, but now in own file.  VEF - 1999/1/27 */
 
 /**
  * Shell for all manager entities

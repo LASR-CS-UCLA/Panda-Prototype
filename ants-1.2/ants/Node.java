@@ -1,5 +1,5 @@
 /* 
- *  $Id: Node.java,v 1.2 1998/10/30 18:45:46 ferreria Exp $
+ *  $Id: Node.java,v 1.3 1999/02/22 23:15:58 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -51,14 +51,7 @@ public class Node
   public int getAddress() { 
     return address;
   }
-  // Temporary PAC procedure is here
-  public ByteArray AskPAC(ByteArray data, int number) {
-    data.setByte(number++,(byte)'B');
-    //System.out.println("AskPAC: I2Capsule: "+number+" Data: "
-    //                +data.getString(0,0,3));
-    return data;
-  }
-
+    
 
   // package level access is used to allow the 
   // routing protocols priveleged access here
