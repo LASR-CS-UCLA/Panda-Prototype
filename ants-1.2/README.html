@@ -1,0 +1,166 @@
+<html>
+
+<head>
+<title>README (top)</title>
+</head>
+
+<body>
+<h1>README (top)</h1>
+
+<h2>Overview</h2>
+
+<p>Ants (for active node transfer system) distribution is a Java-based
+toolkit for constructing an active network and its applications,
+including some supporting utilities and documentation.</p>
+
+<h2>Version</h2>
+
+<p>The version number carried across the network by capsules created
+from this distribution is 1.2.  A <a href="CHANGES.html">change
+history</a> describes the differences from previous versions.</p>
+
+<h2>Contents</h2>
+
+<p>The core distribution contains the following directories, each with
+their own README.</p>
+
+<ul>
+
+<li><a href="ants/README.html">ants</a>, the implementation of the
+active node runtime
+
+<li><a href="apps/README.html">apps</a>, a place for network
+applications (including their capsules), with samples
+
+<li><a href="docs/README.html">docs</a>, papers and <tt>javadoc</tt>
+generated APIs
+
+<li><a href="runs/README.html">runs</a>, a place for network
+configurations and result files, with samples
+
+<li><a href="utils/README.html">utils</a>, assorted general purpose
+utilities
+
+</ul>
+
+<p>Other directories may be present in your distribution for node
+extensions or application families.</p>
+
+
+<h2>Installation</h2>
+
+<p>ants requires Java and Tcl to build and run.  It is written
+entirely in JDK1.0.2 compliant Java and executes as a user-level
+process (using the network atop UDP) with no special privileges.  It
+should be straightforward to port to any JDK1.0.2 compatible runtime.
+The <tt>Makefiles</tt> are written for a Unix style development
+environment.  Some support scripts are also written in Tcl.</p>
+
+<p>Before building, you must set your <tt>CLASSPATH</tt> environment
+variable to include the top directory of the ants distribution, e.g.,
+if your copy is in <tt>~/ants</tt>:</p>
+
+<blockquote><pre>setenv CLASSPATH $HOME/ants:$CLASSPATH</pre></blockquote>
+
+<p>This keeps the Java compiler happy. Now type <tt>make</tt> at the
+top level and cross your fingers. ants should then be fully built.
+Other targets are <tt>clean</tt> and <tt>tags</tt>. All targets work
+within subdirectories.</p>
+
+
+<h2>Using ants</h2>
+
+<p>There are several sources of information on how to use ants within
+the distribution:</p>
+
+<ul>
+
+<li>Two papers on the ants architecture and developing protocols
+within it are included in the <a
+href="doc/README.html">documentation</a> directory.
+
+<li>API reference pages for the key classes (<tt>Node</tt>,
+<tt>Capsule</tt>, <tt>Protocol</tt> and <tt>Application</tt>) are
+generated from the code by <tt>javadoc</tt> and placed in the <a
+href="doc/README.html">documentation</a> directory.
+
+<li>The <tt>Ping*</tt> family of classes in the <a
+href="apps/README.html">application</a> directory provide a simple
+example that can be launched with the <tt>ping.config</tt> file and
+<tt>ping.start</tt> script in the <a href="runs/README.html">runs</a>
+directory.
+
+</ul>
+
+<p>New applications are developed as several Java classes, all of
+which are typically placed in the <tt>apps/</tt> package and
+directory:</p>
+
+<ul>
+
+<li>The end-system component of the application, including
+network-independent activities such as a GUI, is developed by
+extending the class <tt>Application</tt> into
+<tt>MYApplication.java</tt>.  This code will not be transferred into
+the network substrate.  It interacts with the network, e.g., sending
+and receiving capsules, via a local <tt>Node</tt> instance.
+
+<li>Customized processing within the network is developed by extending
+the <tt>Capsule</tt> and <tt>Protocol</tt> classes into
+<tt>MYCapsule.java</tt> and <tt>MYProtocol.java</tt>. (If standard
+routing and data delivery is all that is needed, the built-in
+<tt>DataProtocol</tt> can simply be used.)  <tt>Capsule</tt> is
+extended once for each new type of forwarding routine by using the
+<tt>Node</tt> API, e.g., <tt>routefornode()</tt> and
+<tt>delivertoapp()</tt>.  This code includes intra-network processing
+at the source and destination nodes, as well as at other nodes within
+the network.  <tt>Protocol</tt> is extended once for each set of
+related capsules.
+
+</ul>
+
+<p>New applications are then run by writing a configuration file,
+which is typically placed in the <tt>runs/</tt> directory, and
+starting one (or more) Java processes:<p>
+
+<ul>
+
+<li>The file <tt>MY.config</tt> should contain a human readable
+description of a network topology and its configuration of entities at
+each node.  It includes comments, and describes one entity and its
+parameters per line.  It is used to calculate a <tt>MY.routes</tt>
+file by running <tt>make</tt>.
+
+<li> Set the network in motion by starting one Java process for each
+node, distributed across machines according to the desired topology.
+Typically, the <tt>ConfigurationManager</tt> class is used to process
+the configuration file and create and configure the entities for a
+single node.  By convention, the command lines that launch a network
+are stored in a <tt>MY.start</tt> file and output is directed to a
+<tt>MY.log</tt> file.  If the local process is intended to join into
+an already running network, then if may be convenient to construct a
+special configuration file for this purpose -- the configuration files
+need only share compatible routing databases.
+
+</ul>
+
+<h2>Feedback and Credits</h2>
+
+<p>The mailing list <tt>ants-interest@sds.lcs.mit.edu</tt> has been
+set up to discuss ants, announce distributions, report bugs, suggest
+features, and so forth.  Please join it (by sending a message to
+<tt>majordomo@sds.lcs.mit.edu</tt> with <tt>subscribe
+ants-interest</tt> in the body) if you intend to be a regular
+user.</p>
+
+<p>Ants was developed by David Wetherall (<a
+href="mailto:djw@lcs.mit.edu">djw@lcs.mit.edu</a>) with much help from
+other members of the Software Devices and Systems group at the MIT Lab
+for Computer Science.  In particular, Ulana Legedza, Li Lehman, David
+Murphy, and Jon Santos contributed to the software design and
+implementation, and John Chapin, Steve Garland, John Guttag, Erik
+Nygren, Liuba Shrira, and David Tennenhouse contributed to the
+architecture.
+
+</body>
+</html>

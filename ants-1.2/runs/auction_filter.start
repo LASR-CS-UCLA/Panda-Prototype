@@ -1,0 +1,8 @@
+#!/bin/csh
+#java ants.ConfigurationManager auction.config 18.31.12.4 &
+java ants.ConfigurationManager auction_filter.config 18.31.12.3 > 18.31.12.3.log &
+java ants.ConfigurationManager auction_filter.config 18.31.12.2 > 18.31.12.2.log &
+java ants.ConfigurationManager auction_filter.config 18.31.12.1
+kill %?18.31.12.3
+kill %?18.31.12.2
+kill %?18.31.12.4

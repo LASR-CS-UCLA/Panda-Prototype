@@ -1,0 +1,2 @@
+#!/bin/csh
+java ants.ConfigurationManager join.config 18.31.0.36

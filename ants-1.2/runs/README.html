@@ -1,0 +1,61 @@
+<html>
+
+<head>
+<title>README (runs)</title>
+</head>
+
+<body>
+<h1>README (runs)</h1>
+
+<h2>Contents</h2>
+
+<p>This directory is used to hold:</p>
+
+<ul>
+
+<li>configuration files (<tt>.config</tt>), describing
+network arrangements
+
+<li>route files (<tt>.routes</tt>, generated automatically from
+configuration files by the <tt>makeroutes</tt> program), describing
+routing tables.
+
+<li>start scripts (<tt>.start</tt>), to launch a network experiment
+
+<li>log files (<tt>.log</tt>), recording the output of node messages.
+
+</ul>
+
+<p>The "ping" family of files provides an example of a self-contained
+experiment by demonstrating how to use the ping sample application.
+The file <tt>ping.config</tt> describes a network of three machines
+(all running on the same host for convenience of illustration only)
+with one of the machines including a ping application.  When
+<tt>make</tt> is run, this file is used by <tt>makeroutes</tt> to
+construct the routing information for the network, which is stored in
+the file <tt>ping.routes</tt>.  Finally, the <tt>ping.start</tt>
+script contains the command lines that are used to launch the network
+configuration, with one Java process per node.  It is sourced to begin
+an experimental session.<p>
+
+<p>The "data" family of files generalizes on the ping experiment by
+demonstrating how to describe a network of machines.  Since its
+different nodes are run as processes on different machines, there is
+no simple start script -- you must start a process on each machine in
+the appropriate way for your environment.  Further, you cannot use the
+<tt>data.config</tt> as is, since it is tied to particular hosts and
+their addresses.</p>
+
+<p>The "join" family of files shows that it is also possible to start
+a local ants process that participates in an already running network.
+This is done by writing a configuration file that describes the local
+node arrangement, and starting it in the usual fashion.  The
+configuration file need only instruct the node to use a routing file
+that is compatible with the rest of the network.  The use of
+"-updateRoutes true" instructs the node to run a dynamic routing
+protocol that will calculate all reachable hosts.  If you use this
+option, be patient.  New routes will often take 30 seconds to learn,
+and failed routes 180 seconds to remove.</p>
+
+</body>
+</html>

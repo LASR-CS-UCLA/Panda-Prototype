@@ -1,0 +1,287 @@
+#!/bin/sh
+# the next line restarts using tclsh \
+exec tclsh "$0" "$@"
+# 
+#  $Id: makeroutes,v 1.1 1998/10/30 18:44:13 ferreria Exp $
+#  
+#  Copyright 1996 Massachusetts Institute of Technology
+# 
+#  Permission to use, copy, modify, distribute, and sell this software and
+#  its documentation for any purpose is hereby granted without fee, provided
+#  that the above copyright notice appear in all copies and that both that
+#  copyright notice and this permission notice appear in supporting
+#  documentation, and that the name of M.I.T. not be used in advertising or
+#  publicity pertaining to distribution of the software without specific,
+#  written prior permission.  M.I.T. makes no representations about the
+#  suitability of this software for any purpose.  It is provided "as is"
+#  without express or implied warranty.
+# 
+
+
+#
+# primitive/slow matrix data structure
+#
+
+proc matrix {m i j args} {
+  global $m
+  set idx [list $i $j]
+  if {$args == {}} then {
+    set [set m]($idx)
+  } else {
+    set [set m]($idx) [lindex $args 0]
+  }
+}
+
+
+#
+# distance and route matrices for path algorithm
+#
+ 
+proc D {k i j} {
+  matrix D$k $i $j
+}
+
+proc setD {k i j v} {
+  matrix D$k $i $j $v
+}
+
+proc II {k i j} {
+  matrix II$k $i $j
+}
+
+proc setII {k i j v} {
+  matrix II$k $i $j $v
+}
+
+
+#
+# procs to express the topology
+#
+
+proc channel {n addr args} {
+  global nodes
+  set nodes($n) $addr
+}
+
+proc application {node name args} {}
+proc extension {args} {} 
+proc manager {node args} {}
+proc group {args} {} 
+
+proc node {name args} {
+  global nodes
+  set nodes($name) {}
+
+  setD 0 $name $name 0
+
+  foreach i [nodes] {
+    foreach j [nodes] {
+      if {[catch {D 0 $i $j}] != 0} {
+	setD 0 $i $j infinity
+      }
+      if {[catch {II 0 $i $j}] != 0} {
+	setII 0 $i $j nil
+      }
+    }
+  }     
+
+  return $name
+}
+
+proc path {a b w} {
+  setD 0 $a $b $w
+  setII 0 $a $b $a
+}
+
+proc connect {a b} {
+  path $a $b 1
+  path $b $a 1
+}
+
+proc nodes {} {
+  global nodes
+  lsort [array names nodes]
+}
+
+proc addr {n} {
+  global nodes
+  return $nodes($n)
+}
+
+proc pred {i j} {
+  II [lindex [nodes] end] $i $j
+}
+
+proc route {i j} {
+  if {[pred $i $j] == "nil"} then {
+    return "nil"
+  }
+  set last $j
+  while {[pred $i $last] != $i} {
+    set last [pred $i $last]
+  }
+  return $last
+}
+
+proc cost {i j} {
+  D [lindex [nodes] end] $i $j
+}
+
+proc topology {i j} {
+  II 0 $i $j
+}
+
+
+#
+# the topology data
+#
+
+proc topology-booktest {} {
+  for {set i 1} {$i<=5} {incr i} {
+    node $i "localhost:8000"
+  }
+  
+  path 1 2 3
+  path 1 3 8
+  path 1 5 -4
+
+  path 2 4 1
+  path 2 5 7
+  
+  path 3 2 4
+  
+  path 4 1 2
+  path 4 3 -5
+  
+  path 5 4 6
+}
+
+
+#
+# compute paths based on floyd-warshall
+#
+
+proc shortest-paths {} {
+  set last 0
+  foreach k [nodes] {
+    foreach i [nodes] {
+      foreach j [nodes] {
+	
+	set a [D $last $i $j]
+	set b [D $last $i $k]
+	set c [D $last $k $j]
+	
+	if {[catch {set d [expr {$b + $c}]}] != 0} {
+	  set d infinity
+	}
+	
+	set e [II $last $i $j]
+	set f [II $last $k $j]
+	
+	if {$a == "infinity"} {
+	  setD $k $i $j $d
+	  setII $k $i $j $f
+	} elseif {$d == "infinity"} {
+	  setD $k $i $j $a
+	  setII $k $i $j $e
+	} elseif {$a <= $d} {
+	  setD $k $i $j $a
+	  setII $k $i $j $e
+	} else {
+	  setD $k $i $j $d
+	  setII $k $i $j $f
+	}
+	
+      }
+    }
+    set last $k
+  }
+}
+
+
+#
+# the main deal
+#
+
+proc main {} {
+  global argv argv0
+  
+  #
+  # get a topology from stdin
+  #
+
+  eval [read stdin]
+
+  #
+  # now calculate routes, etc.
+  #
+  
+  shortest-paths
+
+  #
+  # and write requested info to stdout
+  #
+
+  foreach format $argv {
+    switch -- $format {
+      
+      -topology {
+	puts "\nTopology:\n"
+	
+	foreach x [nodes] {
+	  foreach y [nodes] {
+	    puts -nonewline stdout "[topology $x $y]\t"
+	  }
+	  puts stdout ""
+	}
+      }
+      
+      -route {
+	puts "#"
+	puts "# shortest routes, automatically generated"
+	puts "# by $argv0 on [clock format [clock seconds] -format %D]"
+	puts "#"
+	puts ""
+       
+	puts "# source\tdestination\tnext   \taddr"
+	puts ""
+
+	foreach x [nodes] {
+	  foreach y [nodes] {
+	    set r [route $x $y]
+	    if {$r != "nil"} {
+	      puts "$x\t$y\t$r\t[addr $r]"
+	    }
+	  }
+	}
+      }
+      
+      -length {
+	puts "\nShortest path lengths:\n"
+	
+	foreach x [nodes] {
+	  foreach y [nodes] {
+	    puts -nonewline stdout "[cost $x $y]\t"
+	  }
+	  puts stdout ""
+	}
+      }
+      
+      default {
+	puts stderr "usage: $argv0 "
+	puts "  -topology"
+	puts "  -route"
+	puts "  -length"
+	exit 1
+      }
+    }
+  }
+}
+
+main
+
+
+# Local Variables:
+# mode: tcl
+# tcl-indent-level: 2
+# End:

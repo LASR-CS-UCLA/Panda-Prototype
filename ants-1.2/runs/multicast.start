@@ -1,0 +1,8 @@
+#!/bin/csh
+java ants.ConfigurationManager multicast.config 18.31.12.4 >& 18.31.12.4.log &
+java ants.ConfigurationManager multicast.config 18.31.12.3 >& 18.31.12.3.log &
+java ants.ConfigurationManager multicast.config 18.31.12.2 >& 18.31.12.2.log &
+java ants.ConfigurationManager multicast.config 18.31.12.1
+kill %?18.31.12.4
+kill %?18.31.12.3
+kill %?18.31.12.2

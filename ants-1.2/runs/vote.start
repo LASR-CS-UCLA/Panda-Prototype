@@ -1,0 +1,8 @@
+#!/bin/csh
+java ants.ConfigurationManager vote.config 18.31.12.4 &
+java ants.ConfigurationManager vote.config 18.31.12.3 &
+java ants.ConfigurationManager vote.config 18.31.12.2 &
+java ants.ConfigurationManager vote.config 18.31.12.1
+kill %?18.31.12.4
+kill %?18.31.12.3
+kill %?18.31.12.2

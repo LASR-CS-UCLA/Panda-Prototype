@@ -1,0 +1,5 @@
+*.class
+*.o
+TAGS
+tags
+.jdproperties

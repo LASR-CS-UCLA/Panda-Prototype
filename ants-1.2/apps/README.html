@@ -1,0 +1,51 @@
+<html>
+
+<head>
+<title>README (apps)</title>
+</head>
+
+<body>
+<h1>README (apps)</h1>
+
+<h2>Contents</h2>
+
+<p>This directory contains sample applications, and may be used as a
+package in which to develop new applications.  A simple example of
+developing an application is given by the Ping classes.  The Ping
+program presents a user interface to bounce a series of packets off of
+a network host, measuring the round trip latency in the process.  Look
+in the <a href="runs/README.html">runs</a> directory for a script to
+start it.  The program itself is comprised of several files as
+follows:</p>
+
+
+<ul>
+
+<li><a href="PingApplication.java">PingApplication</a>, the end-system
+portion of the application that runs at a node and provides a user
+interface.
+
+<li><a href="PingCapsule.java">PingCapsule</a>, the customized forwarding routine for the ping packet, which travels from source to
+destination, turns around, and returns to the source.
+
+<li><a href="PingProtocol.java">PingProtocol</a>, the customized
+network protocol, consisting of the ping capsule, used by the ping
+application program.
+
+</ul>
+
+<p>When you construct your own applications, there are several useful
+techniques for debugging them.  First, the <tt>log</tt> method on the
+<tt>Node</tt> will cause a message to be echoed on standard error.
+Second, recompiling with the static field <tt>Entity.logging</tt> set
+to <tt>true</tt> will cause status messages to be printed for selected
+entities.  This requires that the entities have logging enabled (add
+"-log 255" to their line in the config file) and the entities manager
+have logging enabled (add "manager <nodeaddress> -gui -log 255" to the
+config file).  For specific subsystems, e.g., class loading and
+dynamic route construction, separate debugging flags may be available.
+Finally, if used between machines, there's always
+<tt>tcpdump</tt>.</p>
+
+</body>
+</html>

@@ -1,0 +1,11 @@
+#!/bin/csh
+
+rm -f receiver 18.31.12.3.log 18.31.12.2.log 18.31.12.1.log
+
+run ants.ConfigurationManager Panda.config 18.31.12.3 > 18.31.12.3.log &
+run ants.ConfigurationManager Panda.config 18.31.12.2 > 18.31.12.2.log &
+run ants.ConfigurationManager Panda.config 18.31.12.1 > 18.31.12.1.log &
+sleep 15s
+
+# run UAReceiver > receiver &
+run UAReceiver

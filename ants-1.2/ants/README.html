@@ -1,0 +1,97 @@
+<html>
+
+<head>
+<title>README (ants)</title>
+</head>
+
+<body>
+<h1>README (ants)</h1>
+
+<h2>Contents</h2>
+
+<p>This directory contains the node runtime and key abstract classes
+that are extended to use the network.  Node extensions and
+applications should not reside in this package.  Classes of particular
+note are:</p>
+
+<ul>
+
+<li><a href="Node.java">Node</a>, the active node runtime, which
+evaluates capsules.
+
+<li><a href="NodeCache.java">NodeCache</a>, the node cache of protocol
+specific state that is eventually flushed if not refreshed.
+
+<li><a href="NodeSecurityManager.java">NodeSecurityManager</a>, the
+security manager that is used to check that capsule code does not
+invoke sensitive node methods.
+
+<li><a href="Channel.java">Channel</a>, the base class for channels
+used to connect nodes, which encodes and decodes capsules as it sends
+and receives them.
+
+<li><a href="UDPChannel.java">UDPChannel</a>, the channel that connects
+nodes via UDP tunnels.
+
+<li><a href="ConfigurationManager.java">ConfigurationManager</a>, the
+manager for starting local node configurations from a configuration
+file.
+
+</ul>
+
+
+<ul>
+
+<li><a href="Capsule.java">Capsule</a>, the base class for user
+developed capsules.
+
+<li><a href="Protocol.java">Protocol</a>, the base class for user
+developed protocols.
+
+<li><a href="Application.java">Application</a>, the base class for
+user developed applications.
+
+<li><a href="Extension.java">Extension</a>, the base class for user
+developed node extensions.
+
+</ul>
+
+<ul>
+
+<li><a href="TypeID.java">TypeID</a>, the fingerprint identifying
+capsule and protocol types.
+
+<li><a href="Method.java">Method</a>, the data structure that collects
+a type of capsule with its code, identifiers, and other sundry
+information.
+
+<li><a href="CodeGroup.java">CodeGroup</a>, the data structure that
+collects the method objects and other sundry information for all of
+the type of capsules in a code group.
+
+<li><a href="CodeCache.java">CodeCache</a>, the cache of demand loaded
+code, containing method and codegroup objects.
+
+<li><a href="DLBootstrapCapsule.java">DLBootstrapCapsule</a>, <a
+href="DLRequestCapsule.java">DLRequestCapsule</a>, <a
+href="DLResponseCapsule.java">DLResponseCapsule</a>, the demand loading protocol.
+
+<li><a href="DLClassLoader.java">DLClassLoader</a>, the loader that
+restricts the classes to which capsule code can link.
+
+</ul>
+
+
+<ul>
+
+<li><a href="DataCapsule.java">DataCapsule</a>, <a
+href="DataProtocol.java">DataProtocol</a>, the capsule and protocol
+providing standard routing and data delivery.
+
+<li><a href="Xdr.java">Xdr</a>, the base class providing external data
+representation routines for use by capsules.
+
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,29 @@
+
+TARGETS =	AdapterCapsule1.class \
+		AdapterCapsule2.class \
+		AdapterCapsule3.class \
+		CommPICThread.class \
+		DATACapsule.class \
+		PA.class \
+		Protocol1.class \
+		SessionID.class \
+		Sessions.class \
+		UAReceiver.class \
+		UASender.class
+
+.SUFFIXES: .java .class
+
+all:	$(TARGETS) routes
+
+tags:
+	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
+	find . -name CVS -prune -o -name "*.java" -print | etags -
+
+routes:	Panda.config
+	../ants-1.2/runs/makeroutes -route < $< > Panda.routes
+
+clean:
+	rm -f $(TARGETS) TAGS Panda.routes
+
+.java.class:
+	javac -g $<
