@@ -6,7 +6,7 @@ OBJS = 	FMG_Panda_Protocols_LFS21_AdaptorCapsule2.o \
 
 CFLAGS = -DDEBUG
 
-all: libLFSfilt.so.1.0
+all: libLFSfilt.so.1.0 links
 
 libLFSfilt.so.1.0: $(OBJS)
 	cc -shared -Wl,-soname,libLFSfilt.so.1 -o libLFSfilt.so.1.0 $(OBJS)
