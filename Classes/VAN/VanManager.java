@@ -186,7 +186,7 @@ public class VanManager {
     
     Vlink = vanInitVlink(Vport1, Vport2, new String("vlink_qos.so"), new String("-1 " + rate.toString() + rate.toString() + (new Integer(rate.intValue() * 2)).toString()+ "-1 -1 -1" + messagesize.toString()));
     if(Vlink == 0) return 0;
-    MessageSize = messagesize.clone();
+    MessageSize = new Integer(messagesize.intValue());
     return 1;
   }
 
