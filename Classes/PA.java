@@ -11,7 +11,7 @@ import ants.*;
 import FMG.IPcept.*;
 import FMG.Panda.Protocols.Planning.*;
 
-/**
+/*
  * receiver
  *
  * 
@@ -19,9 +19,10 @@ import FMG.Panda.Protocols.Planning.*;
 
 public class PA extends Application //implements Runnable
 {
+    SessionManager sessions;
+    
     int count = 0;
     String sequence_adaptations = "";
-    SessionID SID;
     DatagramSocket proxySock;
     
     public boolean doProxy = false;
@@ -33,13 +34,23 @@ public class PA extends Application //implements Runnable
     public String protocolName = "FMG.Panda.PandaProtocol"; // The protocol default name
     private Constructor pDataCapConstructor; // The protocol data capsule constructor
 
+    // Labels for the PA display
     Label n_capsules, src_address, dst_address, home_address, 
         string_data,UAPort, Local_adaptation, Accum_adaptation;
+
+    // Text Field and button for the Plan
+    TextField planInput;
+    Button applyPlan;
+
+    // For Fake multicast routing
+    public int altDest = 0;
 
     
     public PA()
         throws Exception {
         super();
+
+        sessions = new SessionManager();
     }
     
     public void start() 
@@ -88,7 +99,6 @@ public class PA extends Application //implements Runnable
             System.out.println(e);
             e.printStackTrace();
         }
-        
 
         if (doProxy) {
             // Create a new thread for Interception
@@ -103,7 +113,113 @@ public class PA extends Application //implements Runnable
         // Startup the display for the PA
         initPADisplay();
     }
-  
+
+    
+    private void receivePlanningCapsule(UserPlan capsule) {
+        SessionID SID = new SessionID(capsule.SID);
+            
+        count++;
+        sessions.addSession(SID);
+        System.out.println("Got planning Capsule");
+            
+        sequence_adaptations = getLocalPlan(
+            Integer.toString(capsule.getDst()), 
+            Integer.toString(capsule.srcIPPort), null, 
+            capsule.getAdpHist());
+
+        // Put the adaptations in the cache
+        setLocalPlan(sequence_adaptations, SID);
+        capsule.thePlan.put(sequence_adaptations);
+
+        // Forward the Capsule on
+        if (capsule.getDst() != thisNode().getAddress()) {
+            UserPlan capsule1 = new UserPlan(capsule.getDst(), port,
+                capsule.srcAntsAddr, port,
+                capsule.destIPAddr, capsule.destIPPort,
+                capsule.srcIPAddr, capsule.srcIPPort,
+                SID.toString(),
+                capsule.planning,
+                true,
+                capsule.data);
+            
+            capsule1.thePlan = capsule.thePlan;
+            capsule1.pathList = capsule.pathList;
+            
+            send(capsule1);
+            System.out.println("Sending Planning Capsule");
+        }
+
+        // Update the display
+        updatePADisplay(count, 
+            Integer.toString(capsule.srcAntsAddr),
+            Integer.toString(capsule.getDst()),
+            Integer.toString(thisNode().getAddress()),
+            Integer.toString(capsule.srcIPPort),
+            capsule.thePlan.get(),
+            capsule.getAdpHist());
+    }
+
+    
+    
+    private void receiveDataCapsule(PandaDataCapsule capsule) {
+        SessionID SID = new SessionID(capsule.SID);
+        
+        sessions.addSession(SID);
+        count++;
+
+        if (capsule.getDst() == thisNode().getAddress()) {
+            // the capsule arrived to its destination
+            try {
+                // Send to localhost; dest port is in the capsule
+                InetAddress ia = InetAddress.getLocalHost();
+                byte[] data = capsule.data.toBytes();
+                
+                // Masquerade as original source
+                DatagramSocketControl.addMasqueradePair(proxySock,
+                    ia, capsule.destIPPort,
+                    InetAddress.getByName(capsule.srcIPAddr),
+                    capsule.srcIPPort);
+                
+                // Create UDP packet
+                DatagramPacket toPIC = new DatagramPacket(data,
+                    data.length, ia, capsule.destIPPort);
+                
+                // Send the UDP packet to the UA
+                proxySock.send(toPIC);
+                
+            } catch (IOException e) {
+                System.err.println(e);
+                e.printStackTrace();
+            }
+        }
+        
+        updatePADisplay(count, 
+            Integer.toString(capsule.srcAntsAddr),
+            Integer.toString(capsule.getDst()),
+            Integer.toString(thisNode().getAddress()),
+            Integer.toString(capsule.srcIPPort),
+            capsule.thePlan.get(),
+            capsule.getAdpHist());
+    }
+
+    
+    private void receiveCloseCapsule(UserPlan capsule) {
+        SessionID sid = new SessionID(capsule.SID);
+
+        System.out.println("Got close capsule");
+
+        setLocalPlan("0", sid);
+
+        if (capsule.getDst() != thisNode().getAddress()) {
+            System.out.println("Forwarding close capsule to destination");
+            capsule.fromPA = true;
+            send(capsule);
+        }
+        
+        closeSessionID(sid);
+    }
+
+    
     synchronized public void receive(Capsule cap) {
         super.receive(cap);
 
@@ -113,96 +229,26 @@ public class PA extends Application //implements Runnable
             // Just a "Priming" Capsule for the Cache...
             if (capsule.SID.equals(""))
                 return;
-            
-            count++;
-            System.out.println("Got planning Capsule");
-            
-            SID = new SessionID(capsule.SID);
-            
-            // the capsule visted this PA just for 
-            // planning/adaptation
-            sequence_adaptations = AskPOC(Integer.toString(capsule.getDst()), 
-                Integer.toString(capsule.srcIPPort), null, 
-                capsule.getAdpHist());
 
-            // Put the adaptations in the cache
-            setLocalPlan(sequence_adaptations, SID);
-            capsule.thePlan.put(sequence_adaptations);
-            
-            // Forward the Capsule on
-            if (capsule.getDst() != thisNode().getAddress()) {
-                UserPlan capsule1 = new UserPlan(capsule.getDst(), port,
-                    capsule.srcAntsAddr, port,
-                    capsule.destIPAddr, capsule.destIPPort,
-                    capsule.srcIPAddr, capsule.srcIPPort,
-                    SID.getSessionID(),
-                    capsule.planning,
-                    true,
-                    capsule.data);
-
-                capsule1.thePlan = capsule.thePlan;
-                capsule1.pathList = capsule.pathList;
-            
-                send(capsule1);
-                System.out.println("Sending Planning Capsule");
+            switch (capsule.planning) {
+            case PandaDataCapsule.PLANNING:
+                receivePlanningCapsule(capsule);
+                return;
+            case PandaDataCapsule.CLOSE:
+                receiveCloseCapsule(capsule);
+                return;
+            default:
+                return;
             }
-
-            updatePADisplay(count, 
-                Integer.toString(capsule.srcAntsAddr),
-                Integer.toString(capsule.getDst()),
-                Integer.toString(thisNode().getAddress()),
-                Integer.toString(capsule.srcIPPort),
-                capsule.thePlan.get(),
-                capsule.getAdpHist());
-            
-            return;
             
         } else if (cap instanceof PandaDataCapsule) {
-            
             PandaDataCapsule capsule = (PandaDataCapsule) cap;
 
             // Just a "Priming" Capsule for the Cache...
             if (capsule.SID.equals(""))
                 return;
-            
-            count++;
-            SID = new SessionID(capsule.SID);
 
-            if (capsule.getDst() == thisNode().getAddress()) {
-                // the capsule arrived to its destination
-                try {
-                    // Send to localhost; dest port is in the capsule
-                    InetAddress ia = InetAddress.getLocalHost();
-                    byte[] data = capsule.data.toBytes();
-
-                    // Masquerade as original source
-                    DatagramSocketControl.addMasqueradePair(proxySock,
-                        ia, capsule.destIPPort,
-                        InetAddress.getByName(capsule.srcIPAddr),
-                        capsule.srcIPPort);
-
-                    // Create UDP packet
-                    DatagramPacket toPIC = new DatagramPacket(data,
-                        data.length, ia, capsule.destIPPort);
-
-                    // Send the UDP packet to the UA
-                    proxySock.send(toPIC);
-                    
-                } catch (IOException e) {
-                    System.err.println(e);
-                    e.printStackTrace();
-                }
-            }
-            
-            updatePADisplay(count, 
-                Integer.toString(capsule.srcAntsAddr),
-                Integer.toString(capsule.getDst()),
-                Integer.toString(thisNode().getAddress()),
-                Integer.toString(capsule.srcIPPort),
-                capsule.thePlan.get(),
-                capsule.getAdpHist());
-
-            return;
+            receiveDataCapsule(capsule);
         }
     }
     
@@ -247,10 +293,18 @@ public class PA extends Application //implements Runnable
 
         return cap;
     }
-        
 
+    
+    // Close a session
+    public void closeSessionID(SessionID sid) {
+        // Set the local plan to null.  Eventually the plan will timeout
+        setLocalPlan("0", sid);
+        sessions.closeSessionID(sid);
+    }
 
-    public String AskPOC(String Address, 
+    
+    // This function needs to be real (get data from the POC, etc...)
+    public String getLocalPlan(String Address, 
         String Port, 
         ByteArray Data,
         String Adaptations) {
@@ -269,15 +323,28 @@ public class PA extends Application //implements Runnable
     }
 
     public boolean setLocalPlan(PlanHashCapsule cap) {
+        boolean ret;
         if (cap == null) {
             return false;
         }
 
-        return send(cap);
+        // Set the plan in the node cache
+        ret = send(cap);
+
+        // Special case for fake multicast routing
+        if (altDest != 0) {
+            System.out.println("Putting altDest in cache");
+            thisNode().getCache().put("altDest", new Integer(altDest),
+                Integer.MAX_VALUE, NodeCache.READSHARED|NodeCache.WRITESHARED);
+            thisNode().getCache().setAccess("altDest",
+                NodeCache.READSHARED|NodeCache.WRITESHARED);
+        }
+
+        return ret;
     }
 
     public boolean setLocalPlan(String locPlan, SessionID SID) {
-        PlanHashCapsule cap = new PlanHashCapsule(thisNode(), SID.getSessionID());
+        PlanHashCapsule cap = new PlanHashCapsule(thisNode(), SID.toString());
 
         cap.put(locPlan);
         return setLocalPlan(cap);
@@ -285,14 +352,14 @@ public class PA extends Application //implements Runnable
 
     public void initPADisplay() {
         // Create a window for the PA
-        setSize(300, 150);
+        setSize(300, 225);
         
         // 2 rows by 2 columns with 2 pixel point 
         // spaces in between them
         setLayout(new BorderLayout()); 
         
         Panel outputDisplay = new Panel();
-        outputDisplay.setLayout(new GridLayout(7, 1, 2, 2));
+        outputDisplay.setLayout(new GridLayout(7, 2, 0, 0));
         
         outputDisplay.add(new Label
             ("# of capsules received", Label.LEFT));
@@ -328,14 +395,47 @@ public class PA extends Application //implements Runnable
         Accum_adaptation = new Label("", Label.LEFT);
         outputDisplay.add(Accum_adaptation);
 
+        outputDisplay.setSize(300, 150);
 
+        // Now the Plan area and button
+        Panel planDisplay = new Panel();
+        planDisplay.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        planInput = new TextField(getLocalPlan(null, null, null, null), 10);
+        applyPlan = new Button("Apply Plan");
+        planDisplay.add(planInput);
+        planDisplay.add(applyPlan);
+
+        
         Panel topPanel = new Panel();
-        topPanel.setLayout(new GridLayout(1, 1, 1, 1));
+        topPanel.setLayout(new BorderLayout());
 
-        topPanel.add(outputDisplay);
+        topPanel.add("North", outputDisplay);
+        topPanel.add("South", planDisplay);
     
         add("Center", topPanel);
         show();
+    }
+
+    public boolean action(Event evt, Object arg) {
+        if (evt.target.equals(applyPlan)) {
+            String newPlan = planInput.getText();
+            
+            StringTokenizer planST = new StringTokenizer(newPlan);
+            int numAdapts = planST.countTokens();
+            
+            if (numAdapts < 1)
+                return true;
+            System.out.println("Changing plan to: " + newPlan);
+
+            thePlan = new int[numAdapts];
+            for (int j = 0; j < numAdapts; j++) {
+                thePlan[j] = Integer.parseInt(planST.nextToken());
+            }
+            
+            return true;
+        }
+
+        return super.action(evt, arg);
     }
 
     public void updatePADisplay(int count, 
@@ -387,6 +487,21 @@ public class PA extends Application //implements Runnable
                     thePlan[j] = Integer.parseInt(planST.nextToken());
                 }
 
+                k.strike(i);
+                
+            } else if (k.key(i).equals("-altDest")) {
+                // For Fake multicast
+                InetAddress altIA = InetAddress.getByName(new String(k.arg(i)));
+                String altIPAddr = altIA.getHostAddress();
+                System.out.println("Alternate Destination is " + altIPAddr);
+                
+                try {
+                    altDest = NodeAddress.fromString(altIPAddr);
+                } catch(Exception e) {
+                    System.err.println(e);
+                    e.printStackTrace();
+                }
+                
                 k.strike(i);
             }
         }

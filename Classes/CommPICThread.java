@@ -39,12 +39,10 @@ class CommPICThread extends Thread {
     
     public void run() {
         DatagramPacket pktFromUA;
+        DatagramSocket sockPIC;
         int len;
         
         len = defaultBufferLength;
-        DatagramSocket sockPIC;
-        
-        Sessions S = new Sessions();
         
         try {
             sockPIC = new DatagramSocket();	// Don't care what the address is
@@ -55,7 +53,6 @@ class CommPICThread extends Thread {
             
             while (true) {
                 byte[] buffer = new byte[len];
-                
                 pktFromUA = new DatagramPacket(buffer, buffer.length);
                 
                 try {
@@ -77,6 +74,10 @@ class CommPICThread extends Thread {
                         (bAddr[2] & 0xff) == 0 && (bAddr[3] & 0xff) == 0) {
                         
                         // Need to shut down the session here...
+                        System.out.println(srcAddr.toString() + " port " + srcIPPort +
+                            " Closed");
+
+                        closeSocket(n.getAddress(), antsPAPort, srcIPPort.intValue());
                         continue;
                     }
 
@@ -98,14 +99,16 @@ class CommPICThread extends Thread {
                         0, pktFromUA.getLength());
                     
                     // Get SessionID
-                    SessionID SID = S.getSessionID(Integer.toString(n.getAddress()),
-                        destAddr.getHostName(), destIPPort.toString());
+                    SessionID SID = p.sessions.newPktSessionID(
+                        n.getAddress(), antsPAPort, srcIPAddr, srcIPPort.intValue(),
+                        destAntsAddr, antsPAPort, destIPAddr, destIPPort.intValue());
 
                     // Every 100 packets, we want to do planning
-                    if (SID.getLastPacketNumber() % 100 == 0) {
+                    if (SID.getLastPktNum() % 100 == 0) {
 
                         // Get sequence of adaptations from the POC
-                        sequence_adaptations = p.AskPOC(destAddr.getHostName(), 
+                        sequence_adaptations = p.getLocalPlan(
+			    destAddr.getHostName(), 
                             destIPPort.toString(), Buf, "");
                         
                         p.setLocalPlan(sequence_adaptations, SID);
@@ -115,11 +118,18 @@ class CommPICThread extends Thread {
                             n.getAddress(), antsPAPort,
                             destIPAddr, destIPPort.intValue(),
                             srcIPAddr, srcIPPort.intValue(),
-                            SID.getSessionID(),
-                            0,
+                            SID.toString(),
+                            PandaDataCapsule.PLANNING,
                             true,
                             new ByteArray(1));
 
+                        /*
+                         * Have to do this because of differences
+                         * in evaluation on source and intermediate nodes...
+                         * On intermediate nodes, the capsule passes through
+                         * evaluate twice.  On source, only goes through
+                         * evaluate once.
+                         */
                         cap.thePlan = new PlanHashCapsule(n, cap.SID);
                         cap.thePlan.put(sequence_adaptations);
                         cap.pathList = new Vector(1);
@@ -136,8 +146,8 @@ class CommPICThread extends Thread {
                             n.getAddress(), antsPAPort,
                             destIPAddr, destIPPort.intValue(),
                             srcIPAddr, srcIPPort.intValue(),
-                            SID.getSessionID(),
-                            0,			// Is planning capsule (unused)
+                            SID.toString(),
+                            PandaDataCapsule.DATA,
                             true,
                             Buf);
                     
@@ -164,6 +174,55 @@ class CommPICThread extends Thread {
         } catch (Exception e) {
             System.err.println(e);
             e.printStackTrace();
+        }
+    }
+
+    
+    // Close out all the sessions for this Socket
+    private void closeSocket(int srcAddr, short srcPort, int srcIPPort) {
+        Hashtable destSessions;
+        Enumeration sockSessions;
+        String srcKey = SessionID.getSrcKey(srcAddr, srcPort, srcIPPort);
+
+        destSessions = p.sessions.getDestSessions(srcKey);
+
+        if (destSessions == null)
+            return;
+
+        sockSessions = destSessions.elements();
+
+        while (sockSessions.hasMoreElements()) {
+            SessionID sid = (SessionID) sockSessions.nextElement();
+            
+            // Set the local plan to null.  Eventually the plan will timeout
+            p.setLocalPlan("0", sid);
+        
+            // Use the SID to get all info...
+            UserPlan cap = new UserPlan(
+                sid.destAddr, sid.destPort,
+                sid.srcAddr, sid.srcPort,
+                sid.destIPAddr, sid.destIPPort,
+                sid.srcIPAddr, sid.srcIPPort,
+                sid.toString(),
+                PandaDataCapsule.CLOSE,
+                true,
+                new ByteArray(1));
+        
+            /*
+             * Have to do this because of differences
+             * in evaluation on source and intermediate nodes...
+             * On intermediate nodes, the capsule passes through
+             * evaluate twice.  On source, the cpasule only goes through
+             * evaluate once.
+             */
+            cap.thePlan = new PlanHashCapsule(n, cap.SID);
+            cap.thePlan.put("0");
+            cap.pathList = new Vector(1);
+            cap.pathList.addElement(new Integer(sid.srcAddr));
+            
+            System.out.println("Sending planning/CLOSE Capsule");
+            p.send(cap);
+            p.closeSessionID(sid);
         }
     }
 }

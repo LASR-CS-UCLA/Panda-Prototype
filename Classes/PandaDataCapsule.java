@@ -19,6 +19,11 @@ public class PandaDataCapsule extends Capsule
     final private static byte[] PID = 
     findPID("FMG.Panda.PandaDataCapsule");
     protected byte[] pid() { return PID; }
+
+    // Types of capsules, used in the planning field
+    final public static int DATA = 0;
+    final public static int PLANNING = 1;
+    final public static int CLOSE = 2;
   
     // public int number;
 
@@ -158,8 +163,8 @@ public class PandaDataCapsule extends Capsule
             // Capsule has arrived at the destination
 
             // Print out the path history
-            System.out.println("pathList contains: " + pathList);
-            System.out.println("thePlan contains: " + thePlan);
+            // System.out.println("pathList contains: " + pathList);
+            // System.out.println("thePlan contains: " + thePlan);
             
             if (n.deliverToApp(this, destAntsPort) != true) {
                 System.out.println("No PA at the dest. host!!!!");
@@ -170,6 +175,20 @@ public class PandaDataCapsule extends Capsule
             
         } else {
             fromPA = false;
+
+            // Fake multicast routing...
+            Integer altDest = thePlan.getAltDestFromCache();
+            if (altDest != null) {
+                int origDest = getDst();
+
+                // Need to fix addresses in the capsule
+                // Both here and in UserPlan.java
+                setDst(altDest.intValue());
+                // System.out.println("Got Alternate Destination: " + altDest);
+                theNode.routeForNode(this, altDest.intValue());
+                setDst(origDest);
+            }
+            
             return theNode.routeForNode(this, getDst());
         }
         
@@ -261,8 +280,8 @@ public class PandaDataCapsule extends Capsule
     protected void runAdaptationsForward(Node n) {
         // Run the sequence of adaptors forward
         String sequence_adaptations = thePlan.getFromCache();
-        System.out.print("SID " + SID + ": ");
-        System.out.println("Running adaptors " + sequence_adaptations);
+        // System.out.print("SID " + SID + ": ");
+        // System.out.println("Running adaptors " + sequence_adaptations);
     
         if (sequence_adaptations != null) {
             StringTokenizer st = new StringTokenizer(sequence_adaptations);

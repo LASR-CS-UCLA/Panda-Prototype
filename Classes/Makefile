@@ -1,10 +1,12 @@
+JFLAGS =	-g
+
 TARGETS =	PandaDataCapsule.class \
 		PandaAdaptorCapsule.class \
 		PandaProtocol.class \
 		CommPICThread.class \
 		PA.class \
 		SessionID.class \
-		Sessions.class
+		SessionManager.class
 
 .SUFFIXES: .java .class
 
@@ -18,4 +20,4 @@ clean:
 	rm -f $(TARGETS) TAGS *.routes *.log
 
 .java.class:
-	javac $(JFLAGS) -g $<
+	javac $(JFLAGS) $<
