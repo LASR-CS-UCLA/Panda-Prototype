@@ -1,5 +1,5 @@
 /* 
- *  $Id: CodeGroup.java,v 1.2 1999/02/22 23:15:55 ferreria Exp $
+ *  $Id: CodeGroup.java,v 1.3 1999/04/21 18:43:38 ferreria Exp $
  *  
  *  Copyright 1996 Massachusetts Institute of Technology
  * 
@@ -88,13 +88,14 @@ class CodeGroup {
     // start with all parts present
     parts = -1;
 
+    // Next check removed for large code groups - VEF
     // sanity check limit
-    if (chunks > 32)
-      throw new Exception("CodeGroup "+ groupID +" too long");
+    // if (chunks > 32)
+    //   throw new Exception("CodeGroup "+ groupID +" too long");
   }
 
 //  final static int CHUNK = 1024;
-  final static int CHUNK = 4096;	// For larger code groups - VEF
+  final static int CHUNK = 8192;	// For larger code groups - VEF
 
   final short part(int i) {
     return (short)((1<<i) | (-1)<<chunks);
