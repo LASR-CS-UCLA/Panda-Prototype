@@ -1,0 +1,13 @@
+#
+# shortest routes, automatically generated
+# by ../../../ants-1.2/runs/makeroutes on 01/31/00
+#
+
+# source	destination	next   	addr
+
+131.179.192.163	18.31.12.1	18.31.12.2	localhost:8005
+131.179.192.163	18.31.12.2	18.31.12.2	localhost:8005
+18.31.12.1	131.179.192.163	18.31.12.2	localhost:8005
+18.31.12.1	18.31.12.2	18.31.12.2	localhost:8005
+18.31.12.2	131.179.192.163	131.179.192.163	localhost:8003
+18.31.12.2	18.31.12.1	18.31.12.1	localhost:8001

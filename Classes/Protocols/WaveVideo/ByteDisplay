@@ -1,0 +1,38 @@
+From yarvis@fmg.cs.ucla.edu Mon Jan 31 17:22:40 2000
+Date: Mon, 31 Jan 2000 17:27:41 -0800 (PST)
+From: Mark Yarvis <yarvis@fmg.cs.ucla.edu>
+To: kfe@fmg.cs.ucla.edu
+
+   /**
+    * Creates a string, containing only printable characters, from the
+    * given byte array.  Non-printable characters will be mapped to a period.
+    * @param bytes The source byte array.
+    * @param first The position of the first byte to copy.
+    * @param last The position of the last byte to copy.
+    * @return A new string object representing the specified segment of the
+    *         input byte array.
+    */
+   public static String printableString(byte[] bytes, int first, int last) {
+      StringBuffer sb = new StringBuffer(last - first + 1);
+      for (int i=first; i<=last; i++) {
+         sb.append(printableChar(bytes[i]));
+      }
+      return sb.toString();
+   }
+
+   /**
+    * Returns a printable character representing given byte.  If the input
+    * byte represents a non-pritable character, a "period" character is
+    * returned.  Otherwise, the byte is cast to a character.
+    * @param b The byte to make printable.
+    * @return A character representation of the input byte.
+    */
+   public static char printableChar(byte b) {
+      if ((b >= 32) && (b <= 126)) {
+         return (char) b;
+      } else {
+         return '.';
+      }
+   }  
+   
+

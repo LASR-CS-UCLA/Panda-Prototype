@@ -1,0 +1,9 @@
+#
+# shortest routes, automatically generated
+# by ../../../ants-1.2/runs/makeroutes on 01/31/00
+#
+
+# source	destination	next   	addr
+
+131.179.192.133	131.179.192.163	131.179.192.163	131.179.192.163:8005
+131.179.192.163	131.179.192.133	131.179.192.133	131.179.192.133:8001
