@@ -1,0 +1,47 @@
+#!/bin/csh
+
+set HOST = `hostname`
+set IPADDR = `grep -i $HOST /etc/hosts | grep -v -- '-wl' | awk '{ print $1}'`
+set mpegdir = /h/users/ferreria/WorkSpaces/PI-Meeting/April-1999-Panda/LFS-2.1-DummyClient/mpeg_sys/
+
+setenv SERVE_DIR $mpegdir/mpeg-videos
+
+
+# litke - Endpoint
+if ($IPADDR == "131.179.192.157" ) then
+    (sleep 5; ($mpegdir/player&) ; sleep 2; cd $mpegdir; $mpegdir/tkclient) &
+    run ants.ConfigurationManager Demo.config 131.179.192.157 >& /dev/null
+endif
+
+# ericthered - endpoint
+if ($IPADDR == "131.179.192.149" ) then
+    (sleep 5; $mpegdir/player) &
+    run ants.ConfigurationManager Demo.config 131.179.192.149 >& /dev/null
+endif
+
+# Armstrong - Low pass filter
+if ($IPADDR == "131.179.192.145" ) then
+    run ants.ConfigurationManager Demo.config 131.179.192.145
+endif
+
+# axle - b&w filter
+if ($IPADDR == "131.179.192.135" ) then
+    run ants.ConfigurationManager Demo.config 131.179.192.135
+endif
+
+# magellan - split point
+if ($IPADDR == "131.179.192.156" ) then
+    run ants.ConfigurationManager Demo.config 131.179.192.156
+endif
+
+
+# iching - source, split, display original
+if ($IPADDR == "131.179.192.155" ) then
+    (cd $mpegdir; $mpegdir/server) >& /dev/null &
+    run ants.ConfigurationManager Demo.config 131.179.192.155
+endif
+
+# Kill the mpeg stuff
+./Demo.kill
+(./Demo.kill)
+exec ./Demo.kill

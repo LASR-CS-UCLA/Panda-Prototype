@@ -35,7 +35,28 @@ public class ProtoLFSDataCapsule
     
     public ByteArray runAdaptorNumber(ByteArray data, int adaptorNum) {
         PandaAdaptorCapsule aCap;
+	AdaptorCapsule2 mpegCap;
+
         
+    /*
+     * Convert to Monochrome
+     * MONO = 1;
+     *
+     * Use SINCLAIR
+     * SINCLAIR = 1;
+     *
+     * Re-Quantize
+     * SCALE = 1;
+     * NEW_quant = 31;             ( Somewhere between 1-31 )
+     *
+     * Smoothing (0-20000)
+     * SMOOTHING = 10000;
+     *
+     * Use Low Pass
+     * Change the Q-Factor (1-63)
+     * Q_FACTOR = 8;
+     */
+
         switch (adaptorNum) {
         case 0:
             aCap = new PandaAdaptorCapsule(data, theNode);
@@ -44,8 +65,43 @@ public class ProtoLFSDataCapsule
             aCap = new AdaptorCapsule1(data, theNode);
             break;
         case 2:
+	    // Mono - Works well
             aCap = new AdaptorCapsule2(data, theNode);
+	    mpegCap = (AdaptorCapsule2) aCap;
+	    mpegCap.MONO = 1;
             break;
+        case 3:
+	    // Sinclair - Works well
+            aCap = new AdaptorCapsule2(data, theNode);
+	    mpegCap = (AdaptorCapsule2) aCap;
+	    mpegCap.SINCLAIR = 1;
+            break;
+        case 4:
+	    // Re-Quantize / Scaling
+            aCap = new AdaptorCapsule2(data, theNode);
+	    mpegCap = (AdaptorCapsule2) aCap;
+	    mpegCap.SCALE = 1;
+	    mpegCap.NEW_quant = 2;
+        case 5:
+	    // Smoothing
+            aCap = new AdaptorCapsule2(data, theNode);
+	    mpegCap = (AdaptorCapsule2) aCap;
+	    mpegCap.SMOOTHING = 10000;
+            break;
+        case 6:
+	    // Low Pass - Works well
+            aCap = new AdaptorCapsule2(data, theNode);
+	    mpegCap = (AdaptorCapsule2) aCap;
+	    mpegCap.Q_FACTOR = 4;
+            break;
+        case 7:
+            // Low Pass with B&W conversion
+            aCap = new AdaptorCapsule2(data, theNode);
+	    mpegCap = (AdaptorCapsule2) aCap;
+	    mpegCap.MONO = 1;
+	    mpegCap.Q_FACTOR = 4;
+            break;
+            
         default:
             aCap = new PandaAdaptorCapsule(data, theNode);
             break;

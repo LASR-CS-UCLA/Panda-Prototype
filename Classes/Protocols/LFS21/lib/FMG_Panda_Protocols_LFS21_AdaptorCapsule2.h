@@ -10,10 +10,10 @@ extern "C" {
 /*
  * Class:     FMG_Panda_Protocols_LFS21_AdaptorCapsule2
  * Method:    nativeAdapt
- * Signature: ([B)[B
+ * Signature: ([BIIIIII)[B
  */
 JNIEXPORT jbyteArray JNICALL Java_FMG_Panda_Protocols_LFS21_AdaptorCapsule2_nativeAdapt
-  (JNIEnv *, jobject, jbyteArray);
+  (JNIEnv *, jobject, jbyteArray, jint, jint, jint, jint, jint, jint);
 
 #ifdef __cplusplus
 }

@@ -3,7 +3,7 @@ package FMG.Panda.Protocols.LFS21;
 import FMG.Panda.*;
 import ants.*;
 
-public class AdaptorCapsule1 
+public class AdaptorCapsule1
     extends PandaAdaptorCapsule
 {
     final private static byte[] MID = 

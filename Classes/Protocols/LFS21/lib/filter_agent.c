@@ -1,5 +1,6 @@
 #include <strings.h>            /* Used for bzero() */
 #include <arpa/inet.h>          /* Used for type uint, etc... */
+#include <stdio.h>
 
 #include "filter_agent.h"
 #include "tables.c"	/* Include those huge tables... */
@@ -749,7 +750,8 @@ int checkInput(int i)
 	out_index=head_size+1;
 	frame_size=i;
 
-	if (MONO==1) {
+	if ((MONO==1) || (SCALE==1) || (SINCLAIR==1) || (Q_FACTOR<63) ||
+	    (SMOOTHING>0)) {
 	    processPicture(&in_index,&out_index);
 	    inout = out_index+1;
         } else {	
@@ -769,17 +771,44 @@ int checkInput(int i)
 }
 
 // The real "start" routine
-int InCase(int i) 
+int InCase(int i, int mono, int sinc, int scal, int new_q, 
+           int smoo, int q_fac)
 {
+    PRIMED = 1;
+
+    MONO = mono;
+    SINCLAIR = sinc;
+    SCALE = scal;
+    NEW_quant = new_q;
+    SMOOTHING = smoo;
+    Q_FACTOR = q_fac;
+
+#if 0
+    // Defaults
     SINCLAIR = 0;
     Q_FACTOR = 63;
-    DEMO = 0;
     SCALE = 0;
-    DROPPING = DROPB;
     SMOOTHING = 0;
-    DROP_FACTOR = 0;
-    PRIMED = 1;
-    MONO = 1;
+    MONO = 0;
+
+
+    // Convert to Monochrome
+    // MONO = 1;
+
+    // Use SINCLAIR
+    // SINCLAIR = 1;
+    
+    // Re-Quantize
+    // SCALE = 1;
+    // NEW_quant = 31;             /* Somewhere between 1-31 */
+
+    // Smoothing (0-20000)
+    // SMOOTHING = 10000;
+
+    // Use Low Pass
+    // Change the Q-Factor (1-63)
+    // Q_FACTOR = 10;
+#endif
     
     return checkInput(i);
 }

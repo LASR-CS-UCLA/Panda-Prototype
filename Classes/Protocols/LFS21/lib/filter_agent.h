@@ -11,7 +11,7 @@ unsigned char in_buffer[MAX_BUFFER], out_buffer[MAX_BUFFER],
 #ifdef __cplusplus
 extern "C" {
 #endif
-    int InCase(int);
+    int InCase(int, int, int, int, int, int, int);
 #ifdef __cplusplus
 }
 #endif

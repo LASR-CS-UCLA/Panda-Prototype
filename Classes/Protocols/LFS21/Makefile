@@ -1,3 +1,5 @@
+JFLAGS =	-J-mx48M
+
 TARGETS =	AdaptorCapsule1.class \
 		AdaptorCapsule2.class \
 		ProtoLFS.class \
@@ -5,7 +7,7 @@ TARGETS =	AdaptorCapsule1.class \
 
 .SUFFIXES: .java .class
 
-all:	$(TARGETS) libs routes
+all:	$(TARGETS) routes libs
 
 libs:
 	cd lib ; $(MAKE)
@@ -16,6 +18,7 @@ tags:
 
 routes:	Panda.config Panda.multi-node.config
 	../../../ants-1.2/runs/makeroutes -route < Panda.config > Panda.routes
+	../../../ants-1.2/runs/makeroutes -route < Demo.config > Demo.routes
 	../../../ants-1.2/runs/makeroutes -route < Panda.multi-node.config > Panda.multi-node.routes
 
 
@@ -24,4 +27,4 @@ clean:
 	cd lib ; $(MAKE) clean
 
 .java.class:
-	javac $(JFLAGS) -g $<
+	javac $(JFLAGS) $<

@@ -1,0 +1,9 @@
+#!/bin/csh
+
+# Kill the mpeg stuff
+(kill -KILL `(ps auxww | grep litke) | grep -v Demo | awk '{print $2}'`)
+(kill -KILL `(ps auxww | grep iching) | grep -v Demo | awk '{print $2}'`)
+(kill -KILL `(ps auxww | grep mpeg) | grep -v Demo | awk '{print $2}'`)
+(kill -KILL `(ps auxww | grep server) | grep -v Demo | awk '{print $2}'`)
+(kill -KILL `(ps auxww | grep player) | grep -v Demo | awk '{print $2}'`)
+(kill -KILL `(ps auxww | grep mpg) | grep -v Demo | awk '{print $2}'`)
