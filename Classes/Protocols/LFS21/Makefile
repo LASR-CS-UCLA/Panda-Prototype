@@ -5,7 +5,10 @@ TARGETS =	AdaptorCapsule1.class \
 
 .SUFFIXES: .java .class
 
-all:	$(TARGETS) routes
+all:	$(TARGETS) libs routes
+
+libs:
+	cd lib ; $(MAKE)
 
 tags:
 	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done
@@ -18,6 +21,7 @@ routes:	Panda.config Panda.multi-node.config
 
 clean:
 	rm -f $(TARGETS) TAGS *.routes *.log
+	cd lib ; $(MAKE) clean
 
 .java.class:
 	javac $(JFLAGS) -g $<
