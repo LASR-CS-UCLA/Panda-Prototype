@@ -19,6 +19,32 @@ public class PandaProtocol
         endProtocolDefn();
     }
 
+    public PandaProtocol(PandaProtocol appProtocol) throws Exception {
+        String cNames[] = appProtocol.getCapsuleNames();
+        
+        startProtocolDefn();
+        startGroupDefn();
+
+        System.out.println("Regestering Dynamic Protocol");
+        
+        addCapsule("FMG.Panda.Protocols.Planning.UserPlan");
+        addCapsule("FMG.Panda.Protocols.Planning.PlanHashCapsule");
+
+        addCapsule("FMG.Panda.PandaDataCapsule");
+        addCapsule("FMG.Panda.PandaAdaptorCapsule");
+        for (int i = 0; i < cNames.length; i++) {
+            addCapsule(cNames[i]);
+        }
+        
+        endGroupDefn();
+        endProtocolDefn();
+    }
+
+    protected String[] getCapsuleNames() {
+        // The capsules in this class are automatically registered...
+        return null;
+    }
+
     protected int getAppIPPort_ProtoDep() {
         return 0;
     }

@@ -24,7 +24,7 @@ public class Sessions {
             getLastPacketTime()<TIMEOUT) {
 
             SessionID tempSID2 = (SessionID)AllSessions.get(key);
-            // Session is goig on OK
+            // Session is going on OK
             tempSID2.setLastPacketTime();
             tempSID2.IncrementLastPacketNumber();
             AllSessions.put(key,tempSID2);
@@ -45,7 +45,6 @@ public class Sessions {
     long CurrentTime() {
         return System.currentTimeMillis();
     }
-
     
     Sessions() {
         NUMBER=0;

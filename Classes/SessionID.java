@@ -13,7 +13,7 @@ public class SessionID
     long LastPacketTime;
 
     public void setLastPacketTime() {
-        LastPacketTime=System.currentTimeMillis();
+        LastPacketTime = System.currentTimeMillis();
     }
     public void setSessionNumber(int num) {
         SessionNumber=num;
@@ -34,8 +34,20 @@ public class SessionID
         return SrcAddress+" "+DstAddress+" "+DstPort;
     }
     public String getSessionID() {
+        /*
         return SrcAddress+" "+DstAddress+" "+
             DstPort+" "+c.toString(SessionNumber);
+        */
+        
+        StringBuffer tmp = new StringBuffer(SrcAddress);
+        tmp.append(' ');
+        tmp.append(DstAddress);
+        tmp.append(' ');
+        tmp.append(DstPort);
+        tmp.append(' ');
+        tmp.append(SessionNumber);
+
+        return tmp.toString();
     }
 
     public SessionID(String SID) {

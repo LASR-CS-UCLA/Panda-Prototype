@@ -9,6 +9,7 @@ import utils.*;
 import ants.*;
 
 import FMG.IPcept.*;
+import FMG.Panda.Protocols.Planning.*;
 
 /**
  * receiver
@@ -21,7 +22,6 @@ public class PA extends Application //implements Runnable
     int count = 0;
     String sequence_adaptations = "";
     SessionID SID;
-    ByteArray Adaptations;
     DatagramSocket proxySock;
     
     public boolean doProxy = false;
@@ -37,44 +37,139 @@ public class PA extends Application //implements Runnable
         string_data,UAPort, Local_adaptation, Accum_adaptation;
 
     
-    synchronized public void receive(Capsule cap) {
+    public PA()
+        throws Exception {
+        super();
+    }
+    
+    public void start() 
+        throws Exception {
+        System.out.println("PANDA Application starts");
 
+        // Create a socket for PA -> UA communication
+        proxySock = new DatagramSocket();
+        DatagramSocketControl.setDontProxy(proxySock);
+
+        // Register the Protocols
+        try {
+            String tmp = protocolName;
+            Class protoClass, pDataCapClass;
+
+            // Always register the Planning Protocol
+            thisNode().register(new UserPlanProtocol());
+            
+            if (tmp.equals("FMG.Panda.PandaProtocol")) {
+                // Default protocol
+                theProtocol = new PandaProtocol();
+                thisNode().register(theProtocol);
+
+                // Set the name of the DataCapsule
+                tmp = "FMG.Panda.PandaDataCapsule";
+            } else {
+                // Find the app specific protocol; put on the correct prefix
+                tmp = "FMG.Panda.Protocols." + tmp;
+                protoClass = Class.forName(tmp);
+                theProtocol = (PandaProtocol) protoClass.newInstance();
+
+                // Register the Panda Protocol but with app specific protocol
+                // capsules
+                thisNode().register(new PandaProtocol(theProtocol));
+
+                // Set the name of the DataCapsule
+                tmp = tmp + "DataCapsule";
+            }
+
+            // Get the constructor for the DataCapsule
+            pDataCapClass = Class.forName(tmp);
+            pDataCapConstructor =
+                pDataCapClass.getConstructor(PandaDataCapsule.getConstructorArgs());
+            
+        } catch (Exception e) {
+            System.out.println(e);
+            e.printStackTrace();
+        }
+        
+
+        if (doProxy) {
+            // Create a new thread for Interception
+            CommPICThread rt = new CommPICThread(thisNode(),
+                this,
+                port,
+                theProtocol.getAppIPPort());
+            
+            rt.start();
+        }
+
+        // Startup the display for the PA
+        initPADisplay();
+    }
+  
+    synchronized public void receive(Capsule cap) {
         super.receive(cap);
 
-        if (cap instanceof PandaDataCapsule) {
-            count++;
+        if (cap instanceof UserPlan) {
+            UserPlan capsule = (UserPlan) cap;
             
-            PandaDataCapsule capsule = (PandaDataCapsule) cap;
-
-            // See if this was a "null" capsule used for priming the
-            // Cache.  If so, discard it.
+            // Just a "Priming" Capsule for the Cache...
             if (capsule.SID.equals(""))
                 return;
             
-            ByteArray B = new ByteArray(capsule.data, 0);
+            count++;
+            System.out.println("Got planning Capsule");
             
-            Adaptations = capsule.adaptations;
+            SID = new SessionID(capsule.SID);
+            
+            // the capsule visted this PA just for 
+            // planning/adaptation
+            sequence_adaptations = AskPOC(Integer.toString(capsule.getDst()), 
+                Integer.toString(capsule.srcIPPort), null, 
+                capsule.getAdpHist());
+
+            // Put the adaptations in the cache
+            setLocalPlan(sequence_adaptations, SID);
+            capsule.thePlan.put(sequence_adaptations);
+            
+            // Forward the Capsule on
+            if (capsule.getDst() != thisNode().getAddress()) {
+                UserPlan capsule1 = new UserPlan(capsule.getDst(), port,
+                    capsule.srcAntsAddr, port,
+                    capsule.destIPAddr, capsule.destIPPort,
+                    capsule.srcIPAddr, capsule.srcIPPort,
+                    SID.getSessionID(),
+                    capsule.planning,
+                    true,
+                    capsule.data);
+
+                capsule1.thePlan = capsule.thePlan;
+                capsule1.pathList = capsule.pathList;
+            
+                send(capsule1);
+                System.out.println("Sending Planning Capsule");
+            }
+
+            updatePADisplay(count, 
+                Integer.toString(capsule.srcAntsAddr),
+                Integer.toString(capsule.getDst()),
+                Integer.toString(thisNode().getAddress()),
+                Integer.toString(capsule.srcIPPort),
+                capsule.thePlan.get(),
+                capsule.getAdpHist());
+            
+            return;
+            
+        } else if (cap instanceof PandaDataCapsule) {
+            
+            PandaDataCapsule capsule = (PandaDataCapsule) cap;
+
+            // Just a "Priming" Capsule for the Cache...
+            if (capsule.SID.equals(""))
+                return;
+            
+            count++;
             SID = new SessionID(capsule.SID);
 
             if (capsule.getDst() == thisNode().getAddress()) {
                 // the capsule arrived to its destination
-
-                if (capsule.planning == 1) {
-                    // This is a planning capsule.  Get the sequence of
-                    // adaptations from the POC, and run them.
-                    sequence_adaptations = AskPOC(Integer.toString(capsule.getDst()), 
-                        Integer.toString(capsule.srcIPPort), B, 
-                        Adaptations.getString(0,0,Adaptations.length()));
-
-                    // Put the adaptations in the cache
-                    thisNode().getCache().put(SID.getSessionID(), 
-                        sequence_adaptations, Integer.MAX_VALUE);
-
-                    // Run them.
-                    capsule.runAdaptationsForward(thisNode());
-                    
-                }
-                
                 try {
                     // Send to localhost; dest port is in the capsule
                     InetAddress ia = InetAddress.getLocalHost();
@@ -97,32 +192,6 @@ public class PA extends Application //implements Runnable
                     System.err.println(e);
                     e.printStackTrace();
                 }
-
-	
-            } else {
-                // the capsule visted this PA just for 
-                // planning/adaptation
-                sequence_adaptations = AskPOC(Integer.toString(capsule.getDst()), 
-                    Integer.toString(capsule.srcIPPort), B, 
-                    Adaptations.getString(0, 0, Adaptations.length()));
-
-                // May need to initialize the cache by sending a "null"
-                // capsule to ourselves, but we don't do that now...
-                
-                // Put the adaptations in the cache
-                thisNode().getCache().put(SID.getSessionID(), 
-                    sequence_adaptations, Integer.MAX_VALUE);
-
-                PandaDataCapsule capsule1 = newProtoDataCapsule(capsule.getDst(), port,
-                    capsule.srcAntsAddr, port,
-                    capsule.destIPAddr, capsule.destIPPort,
-                    capsule.srcIPAddr, capsule.srcIPPort,
-                    SID.getSessionID(),
-                    capsule.planning,
-                    true,
-                    capsule.data);
-
-                send(capsule1);
             }
             
             updatePADisplay(count, 
@@ -130,65 +199,13 @@ public class PA extends Application //implements Runnable
                 Integer.toString(capsule.getDst()),
                 Integer.toString(thisNode().getAddress()),
                 Integer.toString(capsule.srcIPPort),
-                sequence_adaptations,
-                Adaptations.getString(0, 0, Adaptations.length()));
+                capsule.thePlan.get(),
+                capsule.getAdpHist());
+
+            return;
         }
     }
-
     
-    public void updatePADisplay(int count, 
-        String SrcAddress, 
-        String Address,
-        String Add,
-        String Port, 
-        String sequence_adaptations,
-        String Adaptations) {
-
-        // Show on the screen capsule/Node data
-        n_capsules.setText(Integer.toString(count));
-        src_address.setText(SrcAddress);
-        dst_address.setText(Address);
-        home_address.setText(Add);
-        UAPort.setText(Port);
-        Local_adaptation.setText(sequence_adaptations);
-        Accum_adaptation.setText(Adaptations);
-    }
-
-    public void setArgs(KeyArgs k) 
-        throws Exception
-    {
-        // super.setArgs(k);
-
-        int numAdapts = 0;
-        
-        for (int i = 0; i < k.length(); i++) {
-            if (k.key(i).equals("-numAdapts")) {
-                numAdapts = Integer.parseInt(k.arg(i));
-                thePlan = new int[numAdapts];
-                k.strike(i);
-                
-            } else if (k.key(i).equals("-doProxy")) {
-                if (k.arg(i).equals("true"))
-                    doProxy = true;
-                
-                k.strike(i);
-                
-            } else if (k.key(i).equals("-protocolName")) {
-                protocolName = new String(k.arg(i));
-                
-                k.strike(i);
-                
-            } else if (k.key(i).equals("-adaptSeq")) {
-                StringTokenizer planST = new StringTokenizer(k.arg(i), ",");
-
-                for (int j = 0; j < numAdapts; j++) {
-                    thePlan[j] = Integer.parseInt(planST.nextToken());
-                }
-
-                k.strike(i);
-            }
-        }
-    }
 
     public PandaDataCapsule newProtoDataCapsule(int destAntsAddr,
         short destAntsPort,
@@ -206,7 +223,6 @@ public class PA extends Application //implements Runnable
         PandaDataCapsule cap = new PandaDataCapsule();
 
         try {
-            
             Object[] tmp = new Object[PandaDataCapsule.getConstructorArgs().length];
             
             tmp[0] = new Integer(destAntsAddr);
@@ -233,67 +249,39 @@ public class PA extends Application //implements Runnable
     }
         
 
-    public void start() 
-        throws Exception {
-        System.out.println("PANDA Application starts");
 
-        // Create a socket for PA -> UA communication
-        proxySock = new DatagramSocket();
-        DatagramSocketControl.setDontProxy(proxySock);
+    public String AskPOC(String Address, 
+        String Port, 
+        ByteArray Data,
+        String Adaptations) {
 
-        // Register the Protocol
-        try {
-            String tmp = protocolName;
-            Class protoClass, pDataCapClass;
-            
-            if (tmp.equals("FMG.Panda.PandaProtocol")) {
-                // Default protocol
-                protoClass = Class.forName(tmp);
-                theProtocol = (PandaProtocol) protoClass.newInstance();
-                thisNode().register((Protocol) theProtocol);
-
-                // Set the name of the DataCapsule
-                tmp = "FMG.Panda.PandaDataCapsule";
-            } else {
-                // Using new protocol, put on the correct prefix
-                tmp = "FMG.Panda.Protocols." + tmp;
-                protoClass = Class.forName(tmp);
-                theProtocol = (PandaProtocol) protoClass.newInstance();
-                thisNode().register((Protocol) theProtocol);
-
-                // Set the name of the DataCapsule
-                tmp = tmp + "DataCapsule";
-            }
-
-            // Get the constructor for the DataCapsule
-            pDataCapClass = Class.forName(tmp);
-            pDataCapConstructor =
-                pDataCapClass.getConstructor(PandaDataCapsule.getConstructorArgs());
-            
-        } catch (Exception e) {
-            System.out.println(e);
-            e.printStackTrace();
+        StringBuffer tmp = new StringBuffer();
+        
+        if (thePlan == null)
+            return tmp.toString();
+        
+        for (int j = 0; j < thePlan.length; j++) {
+            tmp.append(thePlan[j]);
+            tmp.append(' ');
         }
         
-
-        // Create a new thread for Interception
-        CommPICThread rt = new CommPICThread(thisNode(),
-            this,
-            port,
-            theProtocol.getAppIPPort());
-        
-        rt.start();
-
-        // Startup the display for the PA
-        initPADisplay();
-    }
-  
-
-    public PA() 
-        throws Exception {
-        super();
+        return tmp.toString().trim();
     }
 
+    public boolean setLocalPlan(PlanHashCapsule cap) {
+        if (cap == null) {
+            return false;
+        }
+
+        return send(cap);
+    }
+
+    public boolean setLocalPlan(String locPlan, SessionID SID) {
+        PlanHashCapsule cap = new PlanHashCapsule(thisNode(), SID.getSessionID());
+
+        cap.put(locPlan);
+        return setLocalPlan(cap);
+    }
 
     public void initPADisplay() {
         // Create a window for the PA
@@ -348,27 +336,59 @@ public class PA extends Application //implements Runnable
     
         add("Center", topPanel);
         show();
-}
-
-
-    
-    public String AskPOC(String Address, 
-        String Port, 
-        ByteArray Data,
-        String Adaptations) {
-
-        String tmp = new String("");
-        
-        if (thePlan == null)
-            return tmp;
-        
-        for (int j = 0; j < thePlan.length; j++) {
-            tmp = tmp + thePlan[j] + ' ';
-        }
-        tmp = tmp.trim();
-        
-        return tmp;
     }
 
+    public void updatePADisplay(int count, 
+        String SrcAddress, 
+        String Address,
+        String Add,
+        String Port, 
+        String sequence_adaptations,
+        String Adaptations) {
 
+        // Show on the screen capsule/Node data
+        n_capsules.setText(Integer.toString(count));
+        src_address.setText(SrcAddress);
+        dst_address.setText(Address);
+        home_address.setText(Add);
+        UAPort.setText(Port);
+        Local_adaptation.setText(sequence_adaptations);
+        Accum_adaptation.setText(Adaptations);
+    }
+
+    public void setArgs(KeyArgs k) 
+        throws Exception
+    {
+        // super.setArgs(k);
+
+        int numAdapts = 0;
+        
+        for (int i = 0; i < k.length(); i++) {
+            if (k.key(i).equals("-numAdapts")) {
+                numAdapts = Integer.parseInt(k.arg(i));
+                thePlan = new int[numAdapts];
+                k.strike(i);
+                
+            } else if (k.key(i).equals("-doProxy")) {
+                if (k.arg(i).equals("true"))
+                    doProxy = true;
+                
+                k.strike(i);
+                
+            } else if (k.key(i).equals("-protocolName")) {
+                protocolName = new String(k.arg(i));
+                
+                k.strike(i);
+                
+            } else if (k.key(i).equals("-adaptSeq")) {
+                StringTokenizer planST = new StringTokenizer(k.arg(i), ",");
+
+                for (int j = 0; j < numAdapts; j++) {
+                    thePlan[j] = Integer.parseInt(planST.nextToken());
+                }
+
+                k.strike(i);
+            }
+        }
+    }
 }

@@ -9,6 +9,7 @@ import ants.*;
 
 import FMG.IPcept.*;
 import FMG.Panda.util.*;
+import FMG.Panda.Protocols.Planning.*;
 
 class CommPICThread extends Thread {
 
@@ -37,38 +38,36 @@ class CommPICThread extends Thread {
 
     
     public void run() {
-        DatagramPacket PacketFromPIC;
+        DatagramPacket pktFromUA;
         int len;
         
         len = defaultBufferLength;
-        DatagramSocket withPIC;
-        int signal = 1;
+        DatagramSocket sockPIC;
         
         Sessions S = new Sessions();
         
         try {
-            withPIC = new DatagramSocket();	// Don't care what the address is
+            sockPIC = new DatagramSocket();	// Don't care what the address is
 
             // Check to make sure we really want to proxy
             if (p.doProxy == true)
-                DatagramSocketControl.addProxy(withPIC, proxyIPPort);
-            
+                DatagramSocketControl.addProxy(sockPIC, proxyIPPort);
             
             while (true) {
                 byte[] buffer = new byte[len];
                 
-                PacketFromPIC = new DatagramPacket(buffer, buffer.length);
+                pktFromUA = new DatagramPacket(buffer, buffer.length);
                 
                 try {
-                    withPIC.receive(PacketFromPIC);
+                    sockPIC.receive(pktFromUA);
 
                     // Get the source and destination addr/port
                     InetAddress destAddr =
-                        DatagramSocketControl.getLastRecvDestAddr(withPIC);
+                        DatagramSocketControl.getLastRecvDestAddr(sockPIC);
                     Integer destIPPort =
-                        new Integer(DatagramSocketControl.getLastRecvDestPort(withPIC));
+                        new Integer(DatagramSocketControl.getLastRecvDestPort(sockPIC));
                     InetAddress srcAddr = InetAddress.getLocalHost();
-                    Integer srcIPPort = new Integer(PacketFromPIC.getPort());
+                    Integer srcIPPort = new Integer(pktFromUA.getPort());
                     
                     // Check to see if it was a Close Message
                     // Must do this BEFORE trying to get the hostname or else
@@ -85,9 +84,18 @@ class CommPICThread extends Thread {
                     String destIPAddr = destAddr.getHostAddress();
                     String srcIPAddr = srcAddr.getHostAddress();
 
+                    // Find the destination ANTS Node address
+                    int destAntsAddr = 0;
+                    try {
+                        destAntsAddr = NodeAddress.fromString(destIPAddr);
+                    } catch(Exception e) {
+                        System.err.println(e);
+                        e.printStackTrace();
+                    }
+                    
                     // Put the payload into a ByteArray
-                    ByteArray Buf = new ByteArray(PacketFromPIC.getData(),
-                        0, PacketFromPIC.getLength());
+                    ByteArray Buf = new ByteArray(pktFromUA.getData(),
+                        0, pktFromUA.getLength());
                     
                     // Get SessionID
                     SessionID SID = S.getSessionID(Integer.toString(n.getAddress()),
@@ -95,55 +103,41 @@ class CommPICThread extends Thread {
 
                     // Every 100 packets, we want to do planning
                     if (SID.getLastPacketNumber() % 100 == 0) {
-                        signal = 1;
 
                         // Get sequence of adaptations from the POC
                         sequence_adaptations = p.AskPOC(destAddr.getHostName(), 
                             destIPPort.toString(), Buf, "");
-                    
-                        // Send a "null" capsule to initialize some variables in the
-                        // cache so we can use it from the ANTS application level
-                        ByteArray tmpBuf = new ByteArray(new byte[1]);
-                        PandaDataCapsule cap = p.newProtoDataCapsule(
-                            p.thisNode().getAddress(), antsPAPort,
-                            p.thisNode().getAddress(), antsPAPort,
-                            "", 0,
-                            "", 0,
-                            "",
-                            0,
-                            true,
-                            tmpBuf);
                         
-                        p.send(cap);
-                    
-                        // Sequence of adaptations is put into CACHE
-                        p.thisNode().getCache().put(SID.getSessionID(), 
-                            sequence_adaptations,
-                            Integer.MAX_VALUE);
-                        
-                    } else {
-                        signal = 0;
-                    }
+                        p.setLocalPlan(sequence_adaptations, SID);
 
-
-                    // Find the destination ANTS Node address
-                    int destAntsAddr = 0;
-                    try {
-                        destAntsAddr = NodeAddress.fromString(destIPAddr);
-                        // destAntsAddr = NodeAddress.fromString("18.31.12.3");
-                    } catch(Exception e) {
-                        System.err.println(e);
-                        e.printStackTrace();
-                    }
-
-                    // Create the capsule
-                    PandaDataCapsule capsule =
-                        p.newProtoDataCapsule(destAntsAddr, antsPAPort,
+                        UserPlan cap = new UserPlan(
+                            destAntsAddr, antsPAPort,
                             n.getAddress(), antsPAPort,
                             destIPAddr, destIPPort.intValue(),
                             srcIPAddr, srcIPPort.intValue(),
                             SID.getSessionID(),
-                            signal,
+                            0,
+                            true,
+                            new ByteArray(1));
+
+                        cap.thePlan = new PlanHashCapsule(n, cap.SID);
+                        cap.thePlan.put(sequence_adaptations);
+                        cap.pathList = new Vector(1);
+                        cap.pathList.addElement(new Integer(n.getAddress()));
+                        
+                        System.out.println("Sending planning Capsule");
+                        p.send(cap);
+                    }
+
+                    // Create the capsule
+                    PandaDataCapsule capsule =
+                        p.newProtoDataCapsule(
+                            destAntsAddr, antsPAPort,
+                            n.getAddress(), antsPAPort,
+                            destIPAddr, destIPPort.intValue(),
+                            srcIPAddr, srcIPPort.intValue(),
+                            SID.getSessionID(),
+                            0,			// Is planning capsule (unused)
                             true,
                             Buf);
                     
@@ -158,7 +152,7 @@ class CommPICThread extends Thread {
                         Integer.toString(n.getAddress()),
                         destIPPort.toString(), 
                         sequence_adaptations,
-                        "");
+                        sequence_adaptations);
                     
                 }
                 catch (IOException e) {
@@ -167,12 +161,6 @@ class CommPICThread extends Thread {
                 }
             } // while
             
-        } catch (SocketException se) {
-            System.err.println(se);
-            se.printStackTrace();
-        } catch (IOException ioe) {
-            System.err.println(ioe);
-            ioe.printStackTrace();
         } catch (Exception e) {
             System.err.println(e);
             e.printStackTrace();
