@@ -22,12 +22,10 @@ public class PA extends Application //implements Runnable
     String sequence_adaptations="";
     DATACapsule capsule;
     int Address;
-    String Port ="";
     int PORT;	//Port for comm. with UA
     ByteArray BA;
     SessionID SID;
     ByteArray Adaptations;
-    String SrcAddress;
     String Data;
     DatagramSocket proxySock;
 
@@ -40,35 +38,33 @@ public class PA extends Application //implements Runnable
 
         super.receive(cap);
 
-        if(cap instanceof DATACapsule) {
+        if (cap instanceof DATACapsule) {
             count++;
             
-            Integer c= new Integer(0);
-            DATACapsule capsule = (DATACapsule)cap;
-            Address = capsule.getDst();
-            PORT = capsule.srcIPPort;
-            Port = c.toString(PORT);
-            ByteArray B = new ByteArray(capsule.data,0);
-            SID= new SessionID(capsule.SID);
+            DATACapsule capsule = (DATACapsule) cap;
+            ByteArray B = new ByteArray(capsule.data, 0);
             Adaptations = capsule.adaptations;
-            SrcAddress = c.toString(capsule.srcAntsAddr);
-            Data = B.getString(0,0,B.length());
+            SID= new SessionID(capsule.SID);
 
+            // The payload as a string;
+            Data = B.getString(0,0,B.length());
+            
             if(capsule.getDst() == thisNode().getAddress()) {
                 // the capsule arrived to its destination
                 try {
                     InetAddress ia = InetAddress.getLocalHost();
-                    byte[] data = new byte[Data.length()];
-                    Data.getBytes(0, Data.length(), data,0);
+                    byte[] data = capsule.data.toBytes();
 
                     // Masquerade as original source
                     DatagramSocketControl.addMasqueradePair(proxySock,
-                        ia, POUTport, InetAddress.getByName("iching"),
-                        PORT);
+                        ia, POUTport, InetAddress.getByName(capsule.srcIPAddr),
+                        capsule.srcIPPort);
 
+                    // Create UDP packet
                     DatagramPacket toPIC = new
                         DatagramPacket(data, data.length, ia, POUTport);
 
+                    // Send the UDP packet to the UA
                     proxySock.send(toPIC);
                 }
                 catch(IOException e) {
@@ -79,17 +75,16 @@ public class PA extends Application //implements Runnable
             } else {
                 // the capsule visted this PA just for 
                 // planning/adaptation
-                sequence_adaptations = AskPOC(c.toString(Address), 
-                    Port, 
-                    Data, 
+                sequence_adaptations = AskPOC(Integer.toString(capsule.getDst()), 
+                    Integer.toString(capsule.srcIPPort), 
+                    B, 
                     Adaptations.getString(0,0,Adaptations.length()));
-                //We need to send fake capsule to initialize all variables
-                //in the Node (that will allow us to use Cache
-                //DataCapsule caps=new DataCapsule(port,port,
-                //			thisNode().getAddress(),
-                //			capsule.data);
-                //send(caps);
 
+                // Is this still true?
+                // We need to send fake capsule to initialize all variables
+                // in the Node so we can use the Cache
+
+                // Put the adaptations in the cache
                 thisNode().getCache().put(SID.getSessionID(), 
                     sequence_adaptations,1000000);
 
@@ -110,11 +105,12 @@ public class PA extends Application //implements Runnable
                 
                 send(capsule1);
             }
+            
             pokaz(count, 
-                SrcAddress, 
-                Integer.toString(Address),
+                Integer.toString(capsule.srcAntsAddr),
+                Integer.toString(capsule.getDst()),
                 Integer.toString(thisNode().getAddress()),
-                Port, 
+                Integer.toString(capsule.srcIPPort),
                 Data, 
                 sequence_adaptations,
                 Adaptations.getString(0,0,Adaptations.length()));
@@ -175,12 +171,12 @@ public class PA extends Application //implements Runnable
     public void start() 
         throws Exception {
 
-        //protected static int defaultPort=2000;
         int defaultBufferLength=512;
         
         proxySock = new DatagramSocket();
         DatagramSocketControl.setDontProxy(proxySock);
-        
+
+        // Register the Protocol
         thisNode().register(new Protocol1());
 
         resize(500, 300);
@@ -245,15 +241,14 @@ public class PA extends Application //implements Runnable
         System.out.println("PANDA Application starts");
         thisNode().register(new Protocol1());
 
- 
-        CommPICThread rt = new CommPICThread(PORT, 
-            PINport, 
-            POUTport, 
-            thisNode(),
-            this,
-            port);
-        rt.start();
 
+        // Create a new thread for Interception
+        CommPICThread rt = new CommPICThread(thisNode(),
+            this,
+            port,
+            4001);
+        
+        rt.start();
     }
   
 
@@ -263,11 +258,13 @@ public class PA extends Application //implements Runnable
         super();
     }
 
+    
     public String AskPOC(String Address, 
         String Port, 
-        String Data,
+        ByteArray Data,
         String Adaptations) {
-        if(Address=="11111111" && Port=="22222")
+        
+        if (Address == "11111111" && Port == "22222")
             return "1 2 3";
         else 
             return "1 2 3";

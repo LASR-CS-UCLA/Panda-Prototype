@@ -12,57 +12,34 @@ import FMG.Panda.util.*;
 
 class CommPICThread extends Thread {
 
-    int defaultPort=4000;
-    int defaultBufferLength=512;
-    int PORT, PINport, POUTport;
+    int defaultBufferLength = 512;
     PA p;
     Node n;
-    short port;	//ANTS port
+    short antsPAPort;	// ANTS Application port
+    int proxyIPPort;            // IP Port that we want to intercept
     
     int count;
     String sequence_adaptations;
     DATACapsule capsule;
-    int Address;
-    ByteArray BA;
-    SessionID SID;
-    String Adaptations;
 
+    
+    public CommPICThread(Node n,
+		         PA p,
+		         short antsPAPort,
+        		 int proxyIPPort) {
+        this.p = p;
+        this.n = n;
+        this.antsPAPort = antsPAPort;
+        this.proxyIPPort = proxyIPPort;
 
-    public CommPICThread(int PORT,
-                         int pinport,
-                         int poutport,
-		         Node na,
-		         PA pa,
-		         short port) {
-        
-        this.PORT = PORT;
-        PINport = pinport;
-        POUTport = poutport;
-        p = pa;
-        this.n = na;
-        this.port = port;
-
-        int count = 0;
-        sequence_adaptations="";
-
-        //protected static int defaultPort=2000;
-        int defaultBufferLength=512;
+        count = 0;
+        sequence_adaptations = "";
     }
-
 
     
     public void run() {
-        // ACTIONS AS SENDER
-
-        int defaultPort = 4000;
-        int defaultBufferLength = 512;
-        int PORT, PINPORT, POUTPORT;
-        
         DatagramPacket PacketFromPIC;
         int len;
-        Integer c = new Integer(0);
-        PORT = defaultPort;   //Well known port for PIC-PA communication 
-        PORT = PINport;
         
         len = defaultBufferLength;
         DatagramSocket withPIC;
@@ -72,9 +49,10 @@ class CommPICThread extends Thread {
         
         try {
             withPIC = new DatagramSocket();	// Don't care what the address is
-            
-            if (PINport == 2500)
-                DatagramSocketControl.addProxy(withPIC, 4001);
+
+            // This is only Temporary while we're running on one physical node...
+            if (n.getAddress() == NodeAddress.fromString("18.31.12.1"))
+                DatagramSocketControl.addProxy(withPIC, proxyIPPort);
             
             byte[] buffer = new byte[len];
             
@@ -107,16 +85,15 @@ class CommPICThread extends Thread {
                     String destIPAddr = destAddr.getHostAddress();
                     String srcIPAddr = srcAddr.getHostAddress();
 
-                    // Put the payload into a ByteArray
-                    String Data = new String(PacketFromPIC.getData(),0,
+                    // Put the payload into a ByteArray and String
+                    ByteArray Buf = new ByteArray(PacketFromPIC.getData(),
+                        0, PacketFromPIC.getLength());
+                    String Data = new String(PacketFromPIC.getData(), 0,
                         PacketFromPIC.getLength());
-                    byte[] payload = new byte[Data.length()];
-                    Data.getBytes(0, Data.length(), payload, 0);
-                    ByteArray Buf = new ByteArray(payload, 0, payload.length);
                     
                     // Get sequence of adaptations from the POC
                     sequence_adaptations = p.AskPOC(destAddr.getHostName(), 
-                        destIPPort.toString(), Data, "");
+                        destIPPort.toString(), Buf, "");
                     
                     // Get SessionID
                     SessionID SID = S.getSessionID(Integer.toString(n.getAddress()),
@@ -130,8 +107,8 @@ class CommPICThread extends Thread {
 
                     // Send a "null" capsule to initialize some variable in the
                     // cache so we can use it from the ANTS application level
-                    DATACapsule cap=new DATACapsule(p.thisNode().getAddress(), port,
-                        p.thisNode().getAddress(), port,
+                    DATACapsule cap=new DATACapsule(p.thisNode().getAddress(), antsPAPort,
+                        p.thisNode().getAddress(), antsPAPort,
                         "", 0,
                         "", 0,
                         "",
@@ -154,8 +131,8 @@ class CommPICThread extends Thread {
                     }
 
                     // Create the capsule
-                    DATACapsule capsule = new DATACapsule(destAntsAddr, port,
-                        n.getAddress(), port,
+                    DATACapsule capsule = new DATACapsule(destAntsAddr, antsPAPort,
+                        n.getAddress(), antsPAPort,
                         destIPAddr, destIPPort.intValue(),
                         srcIPAddr, srcIPPort.intValue(),
                         SID.getSessionID(),
@@ -174,7 +151,7 @@ class CommPICThread extends Thread {
                         destIPPort.toString(), 
                         Data, 
                         sequence_adaptations,
-                        Adaptations);
+                        "");
                     
                 }
                 catch (IOException e) {
@@ -186,6 +163,8 @@ class CommPICThread extends Thread {
             System.err.println(se);
         } catch (IOException ioe) {
             System.err.println(ioe);
+        } catch (Exception e) {
+            System.err.println(e);
         }
     }
 }
