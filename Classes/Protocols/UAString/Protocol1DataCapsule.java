@@ -49,6 +49,7 @@ public class Protocol1DataCapsule
         case 3:
             aCap = new AdapterCapsule3(data, theNode);
             break;
+
         case 4:
             aCap = new AdapterCapsule4(data, theNode);
             break;
@@ -58,6 +59,7 @@ public class Protocol1DataCapsule
         case 6:
             aCap = new AdapterCapsule6(data, theNode);
             break;
+
         default:
             aCap = new PandaAdaptorCapsule(data, theNode);
             break;
