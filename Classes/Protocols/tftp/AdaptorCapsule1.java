@@ -16,6 +16,7 @@ public class AdaptorCapsule1
 
     public ByteArray adapt() {
         // Do Nothing
+        System.out.println("Running tftp.AdaptorCapsule1");
         return data;
     }
     

@@ -15,6 +15,7 @@ public class Prototftp extends PandaProtocol {
         addCapsule("FMG.Panda.PandaAdaptorCapsule");
         addCapsule("FMG.Panda.Protocols.tftp.PrototftpDataCapsule");
         addCapsule("FMG.Panda.Protocols.tftp.AdaptorCapsule1");
+        addCapsule("FMG.Panda.Protocols.tftp.AdaptorCapsule2");
         endGroupDefn();
         endProtocolDefn();
         
@@ -23,7 +24,8 @@ public class Prototftp extends PandaProtocol {
     protected String[] getCapsuleNames() {
         String cNames[] = {
             "FMG.Panda.Protocols.tftp.PrototftpDataCapsule",
-            "FMG.Panda.Protocols.tftp.AdaptorCapsule1"
+            "FMG.Panda.Protocols.tftp.AdaptorCapsule1",
+            "FMG.Panda.Protocols.tftp.AdaptorCapsule2"
         };
         return cNames;
     }
