@@ -2,7 +2,7 @@ package FMG.Panda;
 
 import ants.*;
 
-public class Protocol1 extends Protocol {
+public class Protocol1 extends PandaProtocol {
     
     public static int applicationIPPort = 4001;
     
@@ -22,6 +22,10 @@ public class Protocol1 extends Protocol {
         endGroupDefn();
         endProtocolDefn();
         
+    }
+
+    protected int getAppIPPort_ProtoDep() {
+        return applicationIPPort;
     }
     
 }

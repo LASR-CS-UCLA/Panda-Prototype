@@ -28,6 +28,9 @@ public class PA extends Application //implements Runnable
 
     // Data for the POC / Plan
     int[] thePlan;
+    
+    public PandaProtocol theProtocol;
+    public String protocolName;
 
     Label n_capsules, src_address, dst_address, home_address, 
         string_data,UAPort, Local_adaptation, Accum_adaptation;
@@ -188,6 +191,12 @@ public class PA extends Application //implements Runnable
                 
                 k.strike(i);
                 
+            } else if (k.key(i).equals("-protocolName")) {
+                protocolName = new String(k.arg(i));
+                protocolName = "FMG.Panda." + protocolName;
+                
+                k.strike(i);
+                
             } else if (k.key(i).equals("-adaptSeq")) {
                 StringTokenizer planST = new StringTokenizer(k.arg(i), ",");
 
@@ -209,13 +218,21 @@ public class PA extends Application //implements Runnable
         DatagramSocketControl.setDontProxy(proxySock);
 
         // Register the Protocol
-        thisNode().register(new Protocol1());
+        try {
+            Class protoClass = Class.forName(protocolName);
+            theProtocol = (PandaProtocol) protoClass.newInstance();
+            thisNode().register((Protocol) theProtocol);
+        } catch (Exception e) {
+            System.out.println(e);
+            e.printStackTrace();
+        }
+        
 
         // Create a new thread for Interception
         CommPICThread rt = new CommPICThread(thisNode(),
             this,
             port,
-            Protocol1.applicationIPPort);
+            theProtocol.getAppIPPort());
         
         rt.start();
 

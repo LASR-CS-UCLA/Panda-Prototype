@@ -7,6 +7,7 @@ TARGETS =	AdapterCapsule1.class \
 		AdapterCapsule6.class \
 		PandaDataCapsule.class \
 		PandaAdaptorCapsule.class \
+		PandaProtocol.class \
 		CommPICThread.class \
 		DATACapsule.class \
 		PA.class \
