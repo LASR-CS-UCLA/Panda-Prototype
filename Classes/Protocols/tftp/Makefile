@@ -1,7 +1,6 @@
 JFLAGS =	-g
 
 TARGETS =	AdaptorCapsule1.class \
-		AdaptorCapsule2.class \
 		Prototftp.class \
 		PrototftpDataCapsule.class
 
