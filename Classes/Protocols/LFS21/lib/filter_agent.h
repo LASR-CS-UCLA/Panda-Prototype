@@ -5,7 +5,7 @@
 
 /* input and ouput buffers */
 unsigned char in_buffer[MAX_BUFFER], out_buffer[MAX_BUFFER],
-              seq_buffer[MAX_BUFFER],gop_buffer[MAX_BUFFER];
+              seq_buffer[MAX_BUFFER], gop_buffer[MAX_BUFFER];
 
 
 #ifdef __cplusplus
