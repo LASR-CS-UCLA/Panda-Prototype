@@ -152,8 +152,9 @@ void copySeqHeader(int header_size)
 {
     int off, in_index;
     int head_size;
-    
-    head_size = sizeof(head_pdu)-1; 
+
+    /* Next line was "head_size = sizeof(head_pdu) - 1" */
+    head_size = ((sizeof(short) + sizeof(long)) * 2) - 1; 
     off=0;
     in_index= head_size+5;
     
@@ -716,23 +717,20 @@ void processPicture(int *in_index, int *out_index)
 int checkInput(int i) 
 {
     int inout;
-    head_pdu *ptr;
     int head_size;
-  
     int in_index, out_index, in_offset, out_offset;
 
-    head_size=sizeof(head_pdu)-1;
-    in_index=0;
-    out_index=0;
-    in_offset=out_offset=0;
-    pict_number=0;
+    /* Next line was "head_size = sizeof(head_pdu) - 1" */
+    head_size = ((sizeof(short) + sizeof(long)) * 2) - 1;
+    in_index = 0;
+    out_index = 0;
+    in_offset = out_offset = 0;
+    pict_number = 0;
   
-    ptr = (head_pdu*) in_buffer;
- 
     /* clear out buffer */
     bzero(out_buffer,MAX_BUFFER);
 
-    switch(ntohs(ptr->header)) {
+    switch (ntohs(*((short *)in_buffer))) {
     case seqHeader:
 	copySeqHeader(i);
 	inout = -1;

@@ -2,18 +2,19 @@
 #define _filter_agent_h
 
 #define MAX_BUFFER 65535
-#define MAX_STREAMS 50
 
 /* input and ouput buffers */
 unsigned char in_buffer[MAX_BUFFER], out_buffer[MAX_BUFFER],
               seq_buffer[MAX_BUFFER],gop_buffer[MAX_BUFFER];
 
+#if 0
 typedef struct head_pdu {
   u_short	header;		/* set to one of the above defined types */ 
   u_short	pad;		/* for byte alignment, set to zero for now */
   u_long	seqNum;		/* packet sequence number */
   u_long	stamp;		/* timestamp gettimeofday() */
 } head_pdu;
+#endif
 
 struct RLentry {
   int run;
