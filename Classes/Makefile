@@ -2,9 +2,13 @@
 TARGETS =	AdapterCapsule1.class \
 		AdapterCapsule2.class \
 		AdapterCapsule3.class \
+		AdapterCapsule4.class \
+		AdapterCapsule5.class \
+		AdapterCapsule6.class \
+		PandaDataCapsule.class \
+		PandaAdaptorCapsule.class \
 		CommPICThread.class \
 		DATACapsule.class \
-		PandaDataCapsule.class \
 		PA.class \
 		Protocol1.class \
 		SessionID.class \
@@ -14,7 +18,7 @@ TARGETS =	AdapterCapsule1.class \
 
 .SUFFIXES: .java .class
 
-all:	$(TARGETS)
+all:	$(TARGETS) routes
 
 tags:
 	for i in $(SUBDIRS) ; do cd $$i ; make $@ ; cd .. ; done

@@ -63,11 +63,15 @@ public class PA extends Application //implements Runnable
 
                     // Masquerade as original source
                     DatagramSocketControl.addMasqueradePair(proxySock,
-                        ia, POUTport, InetAddress.getByName("iching"),
+                        // FIXME:  Just for now, while at home
+//                        ia, POUTport, InetAddress.getByName("iching"),
+                        ia, POUTport, InetAddress.getByName("localhost"),
                         PORT);
 
-                    DatagramPacket toPIC = new 
-                        DatagramPacket(data, data.length, ia, POUTport);
+                    DatagramPacket toPIC = new
+                        // FIXME:  Just for now, while at home 
+//                        DatagramPacket(data, data.length, ia, POUTport);
+                        DatagramPacket(data, data.length, InetAddress.getByName("localhost"), POUTport);
 
                     proxySock.send(toPIC);
                 }

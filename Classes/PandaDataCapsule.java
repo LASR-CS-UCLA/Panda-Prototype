@@ -111,7 +111,9 @@ public class PandaDataCapsule extends Capsule
     }
 
     
-    public ByteArray Adaptate(ByteArray data, int adapter, int flag) { }
+    public ByteArray Adaptate(ByteArray data, int adapter, int flag) {
+        return data;
+    }
 
     public void MergeSeqAdp(String SeqAdp) {
         String S = adaptations.getString(0, 0, adaptations.length());
