@@ -51,7 +51,7 @@ int no_of_lines, pels_per_line, pel_as_ratio, pict_rate, bit_rate, VBV_buffer_si
 int slice_no, stuffing, MB_quant, pict_number,SLICE_quant,NEW_quant;
 long int pairs_total, lum_total, chrom_total;
 
-struct RLentry RLtable[6][64]; /* 6 blocks per macro-block */
+int RLtable[6][64][3]; /* 6 blocks per macro-block */
 
 void PUT_NEXT_N(int *out, int *bit_offset, int number, int N)
 {
@@ -243,8 +243,8 @@ void filterMacroBlock(int in_index, int out_index)
     if (MONO==1) {
         for (blockno=4;blockno<6; blockno++) {
             for (RSno=0; RSno<2; RSno++) {
-                RLtable[blockno][RSno].run=0;
-                RLtable[blockno][RSno].level=0;
+                RLtable[blockno][RSno][0]=0;
+                RLtable[blockno][RSno][1]=0;
 	    }
 	}
     }
@@ -252,8 +252,8 @@ void filterMacroBlock(int in_index, int out_index)
     if (SINCLAIR==1) {
         for (blockno=4;blockno<6; blockno++) {
             for (RSno=1; RSno<2; RSno++) {
-                RLtable[blockno][RSno].run=0;
-                RLtable[blockno][RSno].level=0;
+                RLtable[blockno][RSno][0]=0;
+                RLtable[blockno][RSno][1]=0;
             }
 	}
     }
@@ -292,9 +292,9 @@ void filterMacroBlock(int in_index, int out_index)
         for (blockno=0; blockno<6; blockno++) {
             shift=0;
             for (RSno=1; RSno<64; RSno++) {
-                if (RLtable[blockno][RSno].level==0) {
-                    RLtable[blockno][RSno-shift].level=0;
-                    RLtable[blockno][RSno-shift].run=0;
+                if (RLtable[blockno][RSno][1]==0) {
+                    RLtable[blockno][RSno-shift][1]=0;
+                    RLtable[blockno][RSno-shift][0]=0;
                     break;
                 }
                 if (MB_quant==0)
@@ -307,16 +307,16 @@ void filterMacroBlock(int in_index, int out_index)
                 if (quantizer<1)
                     quantizer=1;
                 
-                RLtable[blockno][RSno-shift].level =
-                    (SLICE_quant*RLtable[blockno][RSno].level)/(quantizer);
-                RLtable[blockno][RSno-shift].run = RLtable[blockno][RSno].run;
+                RLtable[blockno][RSno-shift][1] =
+                    (SLICE_quant*RLtable[blockno][RSno][1])/(quantizer);
+                RLtable[blockno][RSno-shift][0] = RLtable[blockno][RSno][0];
                 
-                if (RLtable[blockno][RSno-shift].level == 0) {
+                if (RLtable[blockno][RSno-shift][1] == 0) {
                     if (RSno==63) { 
-                        RLtable[blockno][RSno].run=0;
+                        RLtable[blockno][RSno][0]=0;
                         break;
                     }
-                    RLtable[blockno][RSno+1].run=RLtable[blockno][RSno].run+1;
+                    RLtable[blockno][RSno+1][0]=RLtable[blockno][RSno][0]+1;
                     shift++;
                 }
             }
@@ -373,38 +373,38 @@ int decodeMacroBlock(int *in_index, int *bit_offset)
                     /* luminance */
                     /* get dc_lum size */
                     GET_NEXT_N(in_index, bit_offset, 7, &code);
-                    run=RLtable[blockno][RSno].run=0;
-                    level=RLtable[blockno][RSno].level=DC_lum_quick[code][0];
-                    size=RLtable[blockno][RSno].length=DC_lum_quick[code][1];
+                    run=RLtable[blockno][RSno][0]=0;
+                    level=RLtable[blockno][RSno][1]=DC_lum_quick[code][0];
+                    size=RLtable[blockno][RSno][2]=DC_lum_quick[code][1];
                     rewindN(in_index,bit_offset,(7-size));
 		  
                     if (level !=0) {
                         SHOW_NEXT_N(*in_index, *bit_offset, 1, &code);
                         if (code==1) {
                             GET_NEXT_N(in_index, bit_offset, level, &code);
-                            level=RLtable[blockno][RSno].level=code;
+                            level=RLtable[blockno][RSno][1]=code;
 			} else {
                             GET_NEXT_N(in_index, bit_offset, level, &code);
-                            level=RLtable[blockno][RSno].level=(1-((0x1)<<level)+code);
+                            level=RLtable[blockno][RSno][1]=(1-((0x1)<<level)+code);
 			}
 		    }
 		} else {
                     /* chrominance */
                     /* get dc_chrom size */
                     GET_NEXT_N(in_index, bit_offset, 8, &code); 
-                    run=RLtable[blockno][RSno].run=0;
-                    level=RLtable[blockno][RSno].level=DC_chrom_quick[code][0]; 
-                    size=RLtable[blockno][RSno].length=DC_chrom_quick[code][1];
+                    run=RLtable[blockno][RSno][0]=0;
+                    level=RLtable[blockno][RSno][1]=DC_chrom_quick[code][0]; 
+                    size=RLtable[blockno][RSno][2]=DC_chrom_quick[code][1];
                     rewindN(in_index,bit_offset,(8-size));
 		  
                     if (level !=0) {
                         SHOW_NEXT_N(*in_index, *bit_offset, 1, &code);
                         if (code==1) {
                             GET_NEXT_N(in_index, bit_offset, level, &code);
-                            level=RLtable[blockno][RSno].level=code;
+                            level=RLtable[blockno][RSno][1]=code;
 			} else {
                             GET_NEXT_N(in_index, bit_offset, level, &code);
-                            level=RLtable[blockno][RSno].level=(1-((0x1)<<level)+code);
+                            level=RLtable[blockno][RSno][1]=(1-((0x1)<<level)+code);
 			}
 		    }
 		}
@@ -414,9 +414,9 @@ int decodeMacroBlock(int *in_index, int *bit_offset)
                 GET_NEXT_N(in_index, bit_offset, 9, &code);
 
                 if (code>7) {
-                    run=RLtable[blockno][RSno].run=quick9[code].run;
-                    level=RLtable[blockno][RSno].level=quick9[code].level;
-                    size=RLtable[blockno][RSno].length=quick9[code].length;
+                    run=RLtable[blockno][RSno][0]=quick9[code][0];
+                    level=RLtable[blockno][RSno][1]=quick9[code][1];
+                    size=RLtable[blockno][RSno][2]=quick9[code][2];
                     rewindN(in_index,bit_offset,(9-size));
 
                     if ((run==0) && (level==0)) { /* EOB */
@@ -425,19 +425,19 @@ int decodeMacroBlock(int *in_index, int *bit_offset)
 		  
                     if ((run==-1) && (level==-1)) { /* escape sequence */
                         GET_NEXT_N(in_index, bit_offset, 6, &code);
-                        run=RLtable[blockno][RSno].run=code;
+                        run=RLtable[blockno][RSno][0]=code;
                         GET_NEXT_N(in_index, bit_offset, 8, &code);
 		      
                         if (code==0) {
                             GET_NEXT_N(in_index, bit_offset, 8, &code);
-                            level=RLtable[blockno][RSno].level=code;
+                            level=RLtable[blockno][RSno][1]=code;
 			} else if (code==128) {
                             GET_NEXT_N(in_index, bit_offset, 8, &code);
-                            level=RLtable[blockno][RSno].level=code-256;
+                            level=RLtable[blockno][RSno][1]=code-256;
                         } else if (code>128) {
-                            level=RLtable[blockno][RSno].level=code-256;
+                            level=RLtable[blockno][RSno][1]=code-256;
                         } else {
-                            level=RLtable[blockno][RSno].level=code;
+                            level=RLtable[blockno][RSno][1]=code;
                         }
 		    }
                     
@@ -445,9 +445,9 @@ int decodeMacroBlock(int *in_index, int *bit_offset)
                     code<<=8;
                     GET_NEXT_N(in_index, bit_offset, 8, &lcode);
                     code = ((code | lcode) & 0x7fff);
-                    run=RLtable[blockno][RSno].run=quick15[code].run;
-                    level=RLtable[blockno][RSno].level=quick15[code].level;
-                    size=RLtable[blockno][RSno].length=quick15[code].length;
+                    run=RLtable[blockno][RSno][0]=quick15[code][0];
+                    level=RLtable[blockno][RSno][1]=quick15[code][1];
+                    size=RLtable[blockno][RSno][2]=quick15[code][2];
 	
                     rewindN(in_index,bit_offset,(17-size));
 		}
@@ -505,8 +505,8 @@ void encodeMacroBlock(int *out_index, int *bit_offset)
         total_run=0;
         for (RSno=0; RSno<64; RSno++) {
             pairs_total++;
-            run= RLtable[blockno][RSno].run;
-            level= RLtable[blockno][RSno].level;
+            run= RLtable[blockno][RSno][0];
+            level= RLtable[blockno][RSno][1];
 
             total_run+=run+1;
             if (RSno==0) {
