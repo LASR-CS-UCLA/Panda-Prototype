@@ -4,24 +4,35 @@ import java.util.*;
 
 public class ProtocolBender {
     int MYPORT = 8800;
-    int ACKPORT = 8810;
+    int ACKPORT = MYPORT + 10;
     DatagramSocket  socket = null;
-    DatagramPacket recvPacket, sendPacket;
+    DatagramPacket recvPacket, sendPacket, lastPacket;
+    int lastAckNum = -1;
     byte buffer[];
     URL site;
-    Vector fullbuff;
     boolean acked = false;
     int bytesread;
-    byte []bytebuffer;
     byte []bytebuffertmp;
     int bytebufferlen;
-    int stride = 25*1024;	// UDP Packet Size  (change in both files)
+    int stride = 50*1024;	// UDP Packet Size  (change in both files)
     int packetstosend;
     int i = 0;
-    int sleepTime = 100;	// Sleep between packet send
+    int ackTimeout = 1000;
+    //int sleepTime = 50;
+    int sleepTime = 0;
     InputStream sitestream;
     DatagramSocket acksocket;
-
+    
+    DataInputStream datasitestream;
+    byte[] highByte;
+    byte[] lowByte;
+    byte[] highbuf;
+    byte[] lowbuf;
+    int highBytesize;
+    int lowBytesize;
+    
+    
+    
     
     public ProtocolBender() {
         while(true) {
@@ -30,112 +41,146 @@ public class ProtocolBender {
                 
                 acksocket = new DatagramSocket(ACKPORT);
             } catch (SocketException se) { se.printStackTrace(); }
+            
             while(socket != null) {
                 try {
                     socket.setSoTimeout(0);
+                    acksocket.setSoTimeout(ackTimeout);
                 } catch (SocketException se) {se.printStackTrace();}
+                
                 bytebufferlen = 0;
-                bytebuffer = bytebuffertmp = null;
-                fullbuff = new Vector(200);
+                bytebuffertmp = null;
                 buffer = new byte[1*1024]; 
                 try {
                     recvPacket =  new DatagramPacket(new byte[512],512);      
                     
+		    System.out.println("Waiting for request");
                     socket.receive(recvPacket);
+		    System.out.println("Got request, parsing");
+
                     if (new String(recvPacket.getData()).charAt(0) == '/') {
                         site = new URL(new String(recvPacket.getData()).substring(1));
-                    }
-                    else {
+                    } else {
                         site = new URL(new String(recvPacket.getData()));
                     }
                     
-                    System.out.println("retrieving: " + new String(recvPacket.getData()));
+                    System.out.println("retrieving: " + site);
                     
                     sitestream = site.openStream();
+                    datasitestream = new DataInputStream(sitestream);
                     
+                    highByte = new byte[4];
+                    lowByte = new byte[4];
                     
-                    
-                    while((bytesread = sitestream.read(buffer))!=-1) {
-                        bytebuffertmp = bytebuffer;
-                        bytebuffer = new byte[bytebufferlen + bytesread];
+                    while (datasitestream.available() > 0) {
+                        //System.out.println("available: " +
+                        //          datasitestream.available() + " bytes");
                         
-                        if(bytebuffertmp != null) 
-                            System.arraycopy(bytebuffertmp,0,bytebuffer,0,bytebufferlen);
-                        System.arraycopy(buffer,0,bytebuffer,bytebufferlen,bytesread);
+                        datasitestream.readFully(highByte);
+                        datasitestream.readFully(lowByte);
+                        highBytesize = ( ((highByte[0] & 0xff) << 24) | ((highByte[1] & 0xff) << 16) 
+                            | ((highByte[2] & 0xff) << 8) | (highByte[3] & 0xff) );
+                        lowBytesize = ( ((lowByte[0] & 0xff) << 24) | ((lowByte[1] & 0xff) << 16) 
+                            | ((lowByte[2] & 0xff) << 8) | (lowByte[3] & 0xff) );
+                        highbuf = new byte[highBytesize];
+                        lowbuf = new byte[lowBytesize];
+                        datasitestream.readFully(highbuf);
+                        datasitestream.readFully(lowbuf);
                         
-                        bytebufferlen+=bytesread;
+                        //System.out.println("Read " + highBytesize + " high bytes.");
+                        //System.out.println("Read " + lowBytesize + " low bytes.");
                         
-                        if(bytebufferlen>=stride) {
-                            System.out.println("Read " + bytebuffer.length + " bytes.");
-                            
-                            byte [] buffer = new byte[bytebufferlen + 2];
-                            
-                            System.arraycopy(bytebuffer,0, buffer, 2, bytebufferlen);
-                            
-                            buffer[0] = (byte) i;
-                            buffer[1] = (byte) 0;
-                            
-                            sendPacket = new DatagramPacket(buffer, buffer.length, 
-                                recvPacket.getAddress(), recvPacket.getPort());
-                            try {
-				Thread.sleep(sleepTime);
-                                socket.send(sendPacket);
-                            } catch (IOException ie) {ie.printStackTrace();}
-                            bytebufferlen = 0;
-                            bytebuffer = bytebuffertmp = null;
-                            i++;
-                            
-                            
-                        }
+                        bytebufferlen = 4 + 4 + highBytesize + lowBytesize;
+                        buffer = new byte[bytebufferlen + 2];
+                        System.arraycopy(highByte,0,buffer, 2, 4);
+                        System.arraycopy(lowByte,0,buffer, 6, 4);
+                        System.arraycopy(highbuf,0,buffer,
+                            10, highBytesize);
+                        System.arraycopy(lowbuf,0,buffer,
+                            10 + highBytesize, lowBytesize);
+			
+			
+                        //System.out.println("Sent packet # " + i +
+			//    "; size: " + buffer.length);
+                        
+                        buffer[0] = (byte) ((i & 0xff00) >> 8);
+                        buffer[1] = (byte) (i & 0xff);
+                        
+                        sendPacket = new DatagramPacket(buffer, buffer.length, 
+                            recvPacket.getAddress(), recvPacket.getPort());
+
+                        Thread.currentThread().sleep(sleepTime);
+                        sendAndAck(sendPacket, i);
+                        i++;
                         
                     }
                     
-                    System.out.println("fin: Read " + bytebuffer.length + " bytes.");
+                    //System.out.println("fin: Read " + bytebuffer.length + " bytes.");
                     
                     sitestream.close();
-                } catch (FileNotFoundException fe) {System.out.println("File not found: " + new String(recvPacket.getData())); continue; }
-                catch (Exception e) { continue; } //e.printStackTrace(); }	  	    
+                } catch (FileNotFoundException fe) {
+                    System.out.println("File not found: " +
+                        new String(recvPacket.getData()));
+                    continue;
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                
                 byte [] buffer = new byte[bytebufferlen + 2];
                 
+                System.arraycopy(buffer,0, buffer, 2, bytebufferlen);
                 
-                System.arraycopy(bytebuffer,0, buffer, 2, bytebufferlen);
-                
-                buffer[0] = (byte) i;
-                buffer[1] = (byte) 1;
+                buffer[0] = (byte) 0xff;
+                buffer[1] = (byte) 0xff;
                 
                 sendPacket = new DatagramPacket(buffer, buffer.length, 
                     recvPacket.getAddress(),recvPacket.getPort());
-                try {
-                    socket.send(sendPacket);
-                    
-                    Thread.sleep(120);
-                    
-                    System.err.println("Sent final chunk.");
-                    
-                    socket.setSoTimeout(1000);      
-                } catch (Exception e) { e.printStackTrace(); }	
-                //	recvPacket = new DatagramPacket(new byte[512],512);
-                while(!acked) {
-                    
-                    
-                    try {
-                        acked = true;
-                        System.err.println("Waiting for ack.");
-                        acksocket.receive(recvPacket);
-                    } catch (Exception e) {
-                        acked = false; 	
-                        System.err.println("Resending final chunk."); 
-                        try {
-                            socket.send(sendPacket); 
-                        } catch (Exception et) {et.printStackTrace();}
-                    }  	
-                    
-                }
-                System.err.println("Got ack.");
                 
+                sendAndAck(sendPacket, 0xffff);
+                System.err.println("Sent final chunk.");
             } 
         }
         // } catch (Exception e) {e.printStackTrace();}
+    }
+
+    void sendAndAck(DatagramPacket dp, int count) {
+        boolean gotAck = false;
+        boolean recvDupAck = false;
+        DatagramPacket ackpkt = new DatagramPacket(new byte[10], 10);
+        int ackNum = -2;
+        
+        while (!gotAck) {
+            try {
+                
+                if (recvDupAck) {
+                    recvDupAck = false;
+                    System.out.println("Received dup ack, not sending");
+                } else {
+                    socket.send(dp);
+                }
+
+                acksocket.receive(ackpkt);
+                
+                ackNum = (int) ((ackpkt.getData()[0] << 8) & 0xff00) |
+                    (ackpkt.getData()[1] & 0xff);
+                
+                if (ackNum == count) {
+                    gotAck = true;
+                    //System.out.println("Got ACK for packet # " + count);
+                } 
+
+                recvDupAck = (ackNum <= lastAckNum);
+                
+            } catch(InterruptedIOException e) {
+                System.out.println("Timeout on ACK for packet # " + count +
+                    "; resending");
+            } catch(Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        lastAckNum = ackNum;
+    	lastPacket = dp;
     }
     
     
@@ -143,10 +188,3 @@ public class ProtocolBender {
         ProtocolBender pb = new ProtocolBender();
     }
 }
-
-
-
-
-
-
-
