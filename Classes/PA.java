@@ -1,6 +1,5 @@
 package FMG.Panda;
 
-import java.awt.*;
 import java.net.*;
 import java.io.*;
 import java.util.*;
@@ -24,7 +23,7 @@ public class PA extends Application //implements Runnable
     
     int count = 0;
     String sequence_adaptations = "";
-    DatagramSocket proxySock;
+    DivertSocket proxySock;
     
     public boolean doProxy = false;
 
@@ -35,13 +34,7 @@ public class PA extends Application //implements Runnable
     public String protocolName = "FMG.Panda.PandaProtocol"; // The protocol default name
     private Constructor pDataCapConstructor; // The protocol data capsule constructor
 
-    // Labels for the PA display
-    Label n_capsules, src_address, dst_address, home_address, 
-        string_data,UAPort, Local_adaptation, Accum_adaptation;
-
-    // Text Field and button for the Plan
-    TextField planInput;
-    Button applyPlan;
+    public PAGUI gui;
 
     // For Fake multicast routing
     public int altDest = 0;
@@ -51,6 +44,8 @@ public class PA extends Application //implements Runnable
         throws Exception {
         super();
 
+	gui = new PAGUI(this);
+
         sessions = new SessionManager();
     }
     
@@ -59,8 +54,10 @@ public class PA extends Application //implements Runnable
         System.out.println("PANDA Application starts");
 
         // Create a socket for PA -> UA communication
-        proxySock = new DatagramSocket();
-        DatagramSocketControl.setDontProxy(proxySock);
+        proxySock = new DivertSocket();
+
+        // old interface:  Now implicit in write()
+	// DatagramSocketControl.setDontProxy(proxySock);
 
         // Register the Protocols
         try {
@@ -111,7 +108,7 @@ public class PA extends Application //implements Runnable
         }
 
         // Startup the display for the PA
-        initPADisplay();
+        gui.initDisplay();
     }
 
     
@@ -150,7 +147,7 @@ public class PA extends Application //implements Runnable
         }
 
         // Update the display
-        updatePADisplay(count, 
+        gui.updateDisplay(count, 
             Integer.toString(capsule.srcAntsAddr),
             Integer.toString(capsule.getDst()),
             Integer.toString(thisNode().getAddress()),
@@ -169,7 +166,7 @@ public class PA extends Application //implements Runnable
         if (capsule.getDst() == thisNode().getAddress()) {
             // the capsule arrived to its destination
             try {
-                
+
                 // Check if it's a client REQUEST packet
                 if ((capsule.planning & PandaDataCapsule.REQUEST) ==
                     PandaDataCapsule.REQUEST) {
@@ -183,10 +180,12 @@ public class PA extends Application //implements Runnable
                 
                 // Send to localhost; dest port is in the capsule
                 InetAddress ia = InetAddress.getLocalHost();
-                byte[] data = capsule.data.toBytes();
+		ByteArray ba = capsule.data;
+                byte[] data = ba.toBytes();
                 
+		/* 
                 // Masquerade as original source
-                DatagramSocketControl.addMasqueradePair(proxySock,
+                DatagramSocketControl.addMasqueradePair(proxySock, // UU
                     ia, capsule.destIPPort,
                     InetAddress.getByName(capsule.srcIPAddr),
                     capsule.srcIPPort);
@@ -196,15 +195,29 @@ public class PA extends Application //implements Runnable
                     data.length, ia, capsule.destIPPort);
                 
                 // Send the UDP packet to the UA
-                proxySock.send(toPIC);
-                
+                proxySock.send(toPIC); // UU
+		*/
+
+		PandaAddr masqaddr = new PandaAddr();
+		masqaddr.srcAddr = InetAddress.getByName(capsule.srcIPAddr);
+		masqaddr.srcPort = capsule.srcIPPort;
+		masqaddr.destAddr = ia;
+		masqaddr.destPort = capsule.destIPPort;
+
+                // Create UDP packet
+                DatagramPacket toPIC = new DatagramPacket(data,
+                    data.length, ia, capsule.destIPPort);
+
+		proxySock.writePacket(toPIC,
+				      masqaddr);
+		
             } catch (IOException e) {
                 System.err.println(e);
                 e.printStackTrace();
             }
         }
         
-        updatePADisplay(count, 
+        gui.updateDisplay(count, 
             Integer.toString(capsule.srcAntsAddr),
             Integer.toString(capsule.getDst()),
             Integer.toString(thisNode().getAddress()),
@@ -365,112 +378,22 @@ public class PA extends Application //implements Runnable
         return setLocalPlan(cap);
     }
 
-    public void initPADisplay() {
-        // Create a window for the PA
-        setSize(300, 225);
+    public boolean changePlan(String newPlan) {
+        StringTokenizer planST = new StringTokenizer(newPlan);
+        int numAdapts = planST.countTokens();
         
-        // 2 rows by 2 columns with 2 pixel point 
-        // spaces in between them
-        setLayout(new BorderLayout()); 
-        
-        Panel outputDisplay = new Panel();
-        outputDisplay.setLayout(new GridLayout(7, 2, 0, 0));
-        
-        outputDisplay.add(new Label
-            ("# of capsules received", Label.LEFT));
-        n_capsules = new Label("0", Label.LEFT);
-        outputDisplay.add(n_capsules);
-        
-        outputDisplay.add(new Label
-            ("Source address: ", Label.LEFT));
-        src_address = new Label("", Label.LEFT);
-        outputDisplay.add(src_address);
-        
-        outputDisplay.add(new Label
-            ("Destination address: ", Label.LEFT));
-        dst_address = new Label("", Label.LEFT);
-        outputDisplay.add(dst_address);
-
-        outputDisplay.add(new Label
-            ("Node address: ", Label.LEFT));
-        home_address = new Label("", Label.LEFT);
-
-        outputDisplay.add(home_address);
-
-        outputDisplay.add(new Label
-            ("UA Port ", Label.LEFT));
-        UAPort = new Label("0", Label.LEFT);
-        outputDisplay.add(UAPort);
-
-        outputDisplay.add(new Label("Local Adpt: ", Label.LEFT));
-        Local_adaptation = new Label("", Label.LEFT);
-        outputDisplay.add(Local_adaptation);
-
-        outputDisplay.add(new Label("Accum. Adpt: ", Label.LEFT));
-        Accum_adaptation = new Label("", Label.LEFT);
-        outputDisplay.add(Accum_adaptation);
-
-        outputDisplay.setSize(300, 150);
-
-        // Now the Plan area and button
-        Panel planDisplay = new Panel();
-        planDisplay.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        planInput = new TextField(getLocalPlan(null, null, null, null), 10);
-        applyPlan = new Button("Apply Plan");
-        planDisplay.add(planInput);
-        planDisplay.add(applyPlan);
-
-        
-        Panel topPanel = new Panel();
-        topPanel.setLayout(new BorderLayout());
-
-        topPanel.add("North", outputDisplay);
-        topPanel.add("South", planDisplay);
-    
-        add("Center", topPanel);
-        show();
-    }
-
-    public boolean action(Event evt, Object arg) {
-        if (evt.target.equals(applyPlan)) {
-            String newPlan = planInput.getText();
-            
-            StringTokenizer planST = new StringTokenizer(newPlan);
-            int numAdapts = planST.countTokens();
-            
-            if (numAdapts < 1)
-                return true;
-            System.out.println("Changing plan to: " + newPlan);
-
-            thePlan = new int[numAdapts];
-            for (int j = 0; j < numAdapts; j++) {
-                thePlan[j] = Integer.parseInt(planST.nextToken());
-            }
-            
+        if (numAdapts < 1)
             return true;
+        System.out.println("Changing plan to: " + newPlan);
+        
+        thePlan = new int[numAdapts];
+        for (int j = 0; j < numAdapts; j++) {
+            thePlan[j] = Integer.parseInt(planST.nextToken());
         }
-
-        return super.action(evt, arg);
+        
+        return true;
     }
-
-    public void updatePADisplay(int count, 
-        String SrcAddress, 
-        String Address,
-        String Add,
-        String Port, 
-        String sequence_adaptations,
-        String Adaptations) {
-
-        // Show on the screen capsule/Node data
-        n_capsules.setText(Integer.toString(count));
-        src_address.setText(SrcAddress);
-        dst_address.setText(Address);
-        home_address.setText(Add);
-        UAPort.setText(Port);
-        Local_adaptation.setText(sequence_adaptations);
-        Accum_adaptation.setText(Adaptations);
-    }
-
+    
     public void setArgs(KeyArgs k) 
         throws Exception
     {

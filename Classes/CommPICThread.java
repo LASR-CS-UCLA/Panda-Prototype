@@ -18,7 +18,7 @@ class CommPICThread extends Thread {
     Node n;
     short antsPAPort;	// ANTS Application port
     int proxyIPPort;    // IP Port that we want to intercept
-    DatagramSocket sockPIC;
+    DivertSocket sockPIC;
     
     int count;
     String sequence_adaptations;
@@ -37,7 +37,7 @@ class CommPICThread extends Thread {
         sequence_adaptations = "";
 
         try {
-            sockPIC = new DatagramSocket();	// Don't care what the address is
+            sockPIC = new DivertSocket();	// Don't care what the address is
         } catch (Exception e) {
             System.err.println(e);
             e.printStackTrace();
@@ -47,7 +47,7 @@ class CommPICThread extends Thread {
     public boolean addProxy(int portNum) {
         try {
             System.err.println("Trying to proxy port " + portNum);
-            DatagramSocketControl.addProxy(sockPIC, portNum);
+            sockPIC.addProxy(portNum);
         } catch (Exception e) {
             System.err.println(e);
             e.printStackTrace();
@@ -76,39 +76,33 @@ class CommPICThread extends Thread {
             while (true) {
                 byte[] buffer = new byte[len];
                 pktFromUA = new DatagramPacket(buffer, buffer.length);
-                
-                try {
-                    sockPIC.receive(pktFromUA);
 
-                    // Get the source and destination addr/port
-                    InetAddress destAddr =
-                        DatagramSocketControl.getLastRecvDestAddr(sockPIC);
-                    Integer destIPPort =
-                        new Integer(DatagramSocketControl.getLastRecvDestPort(sockPIC));
-                    
-                    InetAddress srcAddr = InetAddress.getLocalHost();
-                    Integer srcIPPort = new Integer(pktFromUA.getPort());
-                    
+                try {
+		    PandaAddr packetHeader = new PandaAddr();
+		    sockPIC.readPacket(pktFromUA, packetHeader);
+		    
                     // Check to see if it was a Close Message
                     // Must do this BEFORE trying to get the hostname or else
                     // java will crash
-                    byte[] bAddr = destAddr.getAddress();
-                    if ((bAddr[0] & 0xff) == 0 && (bAddr[1] & 0xff) == 0 &&
-                        (bAddr[2] & 0xff) == 0 && (bAddr[3] & 0xff) == 0) {
-                        
+                    if (DivertSocket.isCloseAddress(packetHeader.destAddr)) {
                         // Need to shut down the session here...
-                        System.out.println(srcAddr.toString() + " port " +
-                            srcIPPort + " Closed");
+                        System.out.println(packetHeader.srcAddr.toString() +
+                            " port " + packetHeader.srcPort + " Closed");
+                        
                         closeSocket(n.getAddress(), antsPAPort,
-                            srcIPPort.intValue());
+				    packetHeader.srcPort);
                         continue;
                     }
 
                     // Get the actual IP addresses of src/dest
-                    String destIPAddr = destAddr.getHostAddress();
-                    String srcIPAddr = srcAddr.getHostAddress();
+                    String destIPAddr = packetHeader.destAddr.getHostAddress();
+                    String srcIPAddr = packetHeader.srcAddr.getHostAddress();
 
                     // Find the destination ANTS Node address
+                    // FIXME:  Current hack is to set the Node ANTS address
+                    // as the internet address.  Assuming that Panda is running
+                    // only on intermediate nodes, how do we find the destination
+                    // ANTS address?  --VEF June 21, 1999
                     int destAntsAddr = 0;
                     try {
                         destAntsAddr = NodeAddress.fromString(destIPAddr);
@@ -123,18 +117,17 @@ class CommPICThread extends Thread {
 
                     // Get SessionID
                     SessionID SID = p.sessions.newPktSessionID(
-                        n.getAddress(), antsPAPort, srcIPAddr, srcIPPort.intValue(),
-                        destAntsAddr, antsPAPort, destIPAddr, destIPPort.intValue());
+                        n.getAddress(), antsPAPort, srcIPAddr, packetHeader.srcPort,
+                        destAntsAddr, antsPAPort, destIPAddr, packetHeader.destPort);
 
                     // Check if it's a client request packet to a server
                     // FIXME:  This is static right now...
-                    if (destIPPort.intValue() == p.getProtoReqPort()) {
-                        System.out.println("Sending request capsule");
+                    if (packetHeader.destPort == p.getProtoReqPort()) {
                         PandaDataCapsule capsule = new PandaDataCapsule(
                             destAntsAddr, antsPAPort,
                             n.getAddress(), antsPAPort,
-                            destIPAddr, destIPPort.intValue(),
-                            srcIPAddr, srcIPPort.intValue(),
+                            destIPAddr, packetHeader.destPort,
+                            srcIPAddr, packetHeader.srcPort,
                             SID.toString(),
                             PandaDataCapsule.REQUEST | PandaDataCapsule.DATA,
                             true,
@@ -146,19 +139,18 @@ class CommPICThread extends Thread {
                     
                     // Every 100 packets, we want to do planning
                     if (SID.getLastPktNum() % 100 == 0) {
-
                         // Get sequence of adaptations from the POC
                         sequence_adaptations = p.getLocalPlan(
-			    destAddr.getHostName(), 
-                            destIPPort.toString(), Buf, "");
+			    packetHeader.destAddr.getHostName(), 
+                            Integer.toString(packetHeader.destPort), Buf, "");
                         
                         p.setLocalPlan(sequence_adaptations, SID);
 
                         UserPlan cap = new UserPlan(
                             destAntsAddr, antsPAPort,
                             n.getAddress(), antsPAPort,
-                            destIPAddr, destIPPort.intValue(),
-                            srcIPAddr, srcIPPort.intValue(),
+                            destIPAddr, packetHeader.destPort,
+                            srcIPAddr, packetHeader.srcPort,
                             SID.toString(),
                             PandaDataCapsule.PLANNING,
                             true,
@@ -177,7 +169,7 @@ class CommPICThread extends Thread {
                         cap.pathList.addElement(new Integer(n.getAddress()));
                         
                         System.out.println("Sending planning Capsule to " +
-                            destIPAddr + ":" + destIPPort);
+                            destIPAddr + ":" + packetHeader.destPort);
                         p.send(cap);
                     }
 
@@ -186,8 +178,8 @@ class CommPICThread extends Thread {
                         p.newProtoDataCapsule(
                             destAntsAddr, antsPAPort,
                             n.getAddress(), antsPAPort,
-                            destIPAddr, destIPPort.intValue(),
-                            srcIPAddr, srcIPPort.intValue(),
+                            destIPAddr, packetHeader.destPort,
+                            srcIPAddr, packetHeader.srcPort,
                             SID.toString(),
                             PandaDataCapsule.DATA,
                             true,
@@ -198,23 +190,23 @@ class CommPICThread extends Thread {
                     count++;
                     
                     // Show on the screen capsule/Node data
-                    p.updatePADisplay(count, 
-                        srcAddr.getHostName(),
-                        destAddr.getHostName(),
+                    p.gui.updateDisplay(count, 
+                        packetHeader.srcAddr.getHostName(),
+                        packetHeader.destAddr.getHostName(),
                         Integer.toString(n.getAddress()),
-                        destIPPort.toString(), 
+                        Integer.toString(packetHeader.destPort), 
                         sequence_adaptations,
                         sequence_adaptations);
                     
                 }
                 catch (IOException e) {
-                    System.err.println(e);
+                    System.err.println("CommPICThread:" +e);
                     e.printStackTrace();
                 }
             } // while
             
         } catch (Exception e) {
-            System.err.println(e);
+            System.err.println("CommPICThread (2):" +e);
             e.printStackTrace();
         }
     }
