@@ -184,7 +184,7 @@ public class VanManager {
     
     if(vanConfVport(Vport2, new String("/sbin/ifconfig tap0 10.0.0.2")) == -1) return 0;
     
-    Vlink = vanInitVlink(Vport1, Vport2, new String("vlink_qos.so"), new String("-1 " + rate.toString() + rate.toString() + (new Integer(rate.intValue() * 2)).toString()+ "-1 -1 -1"));
+    Vlink = vanInitVlink(Vport1, Vport2, new String("vlink_qos.so"), new String("-1 " + rate.toString() + rate.toString() + (new Integer(rate.intValue() * 2)).toString()+ "-1 -1 -1" + messagesize.toString()));
     if(Vlink == 0) return 0;
     
     return 1;
