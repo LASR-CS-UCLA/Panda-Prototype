@@ -17,19 +17,22 @@ import FMG.IPcept.*;
 
 public class PA extends Application //implements Runnable
 {
-
     int count = 0;
     String sequence_adaptations = "";
     DATACapsule capsule;
     SessionID SID;
     ByteArray Adaptations;
     DatagramSocket proxySock;
+    
+    public boolean doProxy = false;
 
-    int PINport, POUTport;
+    // Data for the POC / Plan
+    int[] thePlan;
 
     Label n_capsules, src_address, dst_address, home_address, 
         string_data,UAPort, Local_adaptation, Accum_adaptation;
 
+    
     synchronized public void receive(Capsule cap) {
 
         super.receive(cap);
@@ -38,34 +41,59 @@ public class PA extends Application //implements Runnable
             count++;
             
             DATACapsule capsule = (DATACapsule) cap;
-            ByteArray B = new ByteArray(capsule.data, 0);
-            Adaptations = capsule.adaptations;
-            SID= new SessionID(capsule.SID);
 
-            // The payload as a string;
-            String Data;
-            Data = B.getString(0,0,B.length());
+            // See if this was a "null" capsule used for priming the
+            // Cache.  If so, discard it.
+            if (capsule.SID.equals(""))
+                return;
             
-            if(capsule.getDst() == thisNode().getAddress()) {
+            ByteArray B = new ByteArray(capsule.data, 0);
+            // The payload as a string;
+            String Data = B.getString(0, 0, B.length());
+            
+            Adaptations = capsule.adaptations;
+            SID = new SessionID(capsule.SID);
+
+            if (capsule.getDst() == thisNode().getAddress()) {
                 // the capsule arrived to its destination
+
+                if (capsule.planning == 1) {
+                    // This is a planning capsule.  Get the sequence of
+                    // adaptations from the POC, and run them.
+                    sequence_adaptations = AskPOC(Integer.toString(capsule.getDst()), 
+                        Integer.toString(capsule.srcIPPort), B, 
+                        Adaptations.getString(0,0,Adaptations.length()));
+
+                    // Put the adaptations in the cache
+                    thisNode().getCache().put(SID.getSessionID(), 
+                        sequence_adaptations, Integer.MAX_VALUE);
+
+                    // Run them.
+                    capsule.runAdaptationsForward(thisNode());
+                    
+                }
+                
                 try {
+                    // Send to localhost; dest port is in the capsule
                     InetAddress ia = InetAddress.getLocalHost();
                     byte[] data = capsule.data.toBytes();
 
                     // Masquerade as original source
                     DatagramSocketControl.addMasqueradePair(proxySock,
-                        ia, POUTport, InetAddress.getByName(capsule.srcIPAddr),
+                        ia, capsule.destIPPort,
+                        InetAddress.getByName(capsule.srcIPAddr),
                         capsule.srcIPPort);
 
                     // Create UDP packet
-                    DatagramPacket toPIC = new
-                        DatagramPacket(data, data.length, ia, POUTport);
+                    DatagramPacket toPIC = new DatagramPacket(data,
+                        data.length, ia, capsule.destIPPort);
 
                     // Send the UDP packet to the UA
                     proxySock.send(toPIC);
-                }
-                catch(IOException e) {
+                    
+                } catch (IOException e) {
                     System.err.println(e);
+                    e.printStackTrace();
                 }
 
 	
@@ -73,35 +101,29 @@ public class PA extends Application //implements Runnable
                 // the capsule visted this PA just for 
                 // planning/adaptation
                 sequence_adaptations = AskPOC(Integer.toString(capsule.getDst()), 
-                    Integer.toString(capsule.srcIPPort), 
-                    B, 
+                    Integer.toString(capsule.srcIPPort), B, 
                     Adaptations.getString(0,0,Adaptations.length()));
 
                 // May need to initialize the cache by sending a "null"
-                // capsule to ourselves
+                // capsule to ourselves, but we don't do that now...
+                
                 // Put the adaptations in the cache
                 thisNode().getCache().put(SID.getSessionID(), 
-                    sequence_adaptations,1000000);
+                    sequence_adaptations, Integer.MAX_VALUE);
 
-                DATACapsule capsule1 = new DATACapsule(capsule.getDst(),
-                    port,
-                    capsule.srcAntsAddr,
-                    port,
-                    capsule.destIPAddr,
-                    capsule.destIPPort,
-                    capsule.srcIPAddr,
-                    capsule.srcIPPort,
+                DATACapsule capsule1 = new DATACapsule(capsule.getDst(), port,
+                    capsule.srcAntsAddr, port,
+                    capsule.destIPAddr, capsule.destIPPort,
+                    capsule.srcIPAddr, capsule.srcIPPort,
                     SID.getSessionID(),
                     capsule.planning,
+                    true,
                     capsule.data);
 
-                capsule1.MergeSeqAdp(
-                    capsule.adaptations.getString(0,0,capsule.adaptations.length()));
-                
                 send(capsule1);
             }
             
-            pokaz(count, 
+            updatePADisplay(count, 
                 Integer.toString(capsule.srcAntsAddr),
                 Integer.toString(capsule.getDst()),
                 Integer.toString(thisNode().getAddress()),
@@ -112,7 +134,8 @@ public class PA extends Application //implements Runnable
         }
     }
 
-    public void pokaz(int count, 
+    
+    public void updatePADisplay(int count, 
         String SrcAddress, 
         String Address,
         String Add,
@@ -143,20 +166,35 @@ public class PA extends Application //implements Runnable
     }
 
     
-    public void run() {
-    }
+    public void run() {  }
 
 
     public void setArgs(KeyArgs k) 
         throws Exception
     {
-        //super.setArgs(k);
+        // super.setArgs(k);
+
+        int numAdapts = 0;
+        
         for (int i = 0; i < k.length(); i++) {
-            if (k.key(i).equals("-PINport")) {
-                PINport = Integer.parseInt(k.arg(i));
+            if (k.key(i).equals("-numAdapts")) {
+                numAdapts = Integer.parseInt(k.arg(i));
+                thePlan = new int[numAdapts];
                 k.strike(i);
-            } else if (k.key(i).equals("-POUTport")) {
-                POUTport = Integer.parseInt(k.arg(i));
+                
+            } else if (k.key(i).equals("-doProxy")) {
+                if (k.arg(i).equals("true"))
+                    doProxy = true;
+                
+                k.strike(i);
+                
+            } else if (k.key(i).equals("-adaptSeq")) {
+                StringTokenizer planST = new StringTokenizer(k.arg(i), ",");
+
+                for (int j = 0; j < numAdapts; j++) {
+                    thePlan[j] = Integer.parseInt(planST.nextToken());
+                }
+
                 k.strike(i);
             }
         }
@@ -164,32 +202,55 @@ public class PA extends Application //implements Runnable
 
     public void start() 
         throws Exception {
+        System.out.println("PANDA Application starts");
 
+        // Create a socket for PA -> UA communication
         proxySock = new DatagramSocket();
         DatagramSocketControl.setDontProxy(proxySock);
 
         // Register the Protocol
         thisNode().register(new Protocol1());
 
-        resize(500, 300);
+        // Create a new thread for Interception
+        CommPICThread rt = new CommPICThread(thisNode(),
+            this,
+            port,
+            Protocol1.applicationIPPort);
+        
+        rt.start();
 
+        // Startup the display for the PA
+        initPADisplay();
+    }
+  
+
+    public PA() 
+        throws Exception {
+        super();
+    }
+
+
+    public void initPADisplay() {
+        // Create a window for the PA
+        resize(500, 300);
+        
         // 2 rows by 2 columns with 2 pixel point 
         // spaces in between them
         setLayout(new BorderLayout()); 
-    
+        
         Panel outputDisplay = new Panel();
         outputDisplay.setLayout(new GridLayout(10, 5, 3, 3));
-
+        
         outputDisplay.add(new Label
             ("# of capsules received", Label.LEFT));
         n_capsules = new Label("0", Label.LEFT);
         outputDisplay.add(n_capsules);
-
+        
         outputDisplay.add(new Label
             ("Source address: ", Label.LEFT));
         src_address = new Label("", Label.LEFT);
         outputDisplay.add(src_address);
-
+        
         outputDisplay.add(new Label
             ("Destination address: ", Label.LEFT));
         dst_address = new Label("", Label.LEFT);
@@ -207,8 +268,7 @@ public class PA extends Application //implements Runnable
         outputDisplay.add(UAPort);
 
         outputDisplay.add(new Label
-            ("String part of capsule data", 
-                Label.LEFT));
+            ("String part of capsule data", Label.LEFT));
         string_data = new Label("", Label.LEFT);
         outputDisplay.add(string_data);
 
@@ -225,40 +285,29 @@ public class PA extends Application //implements Runnable
         topPanel.setLayout(new GridLayout(2, 2, 1, 1));
 
         topPanel.add(outputDisplay);
-
     
         add("Center", topPanel);
         show();
+}
 
-        System.out.println("PANDA Application starts");
-        thisNode().register(new Protocol1());
-
-
-        // Create a new thread for Interception
-        CommPICThread rt = new CommPICThread(thisNode(),
-            this,
-            port,
-            Protocol1.applicationIPPort);
-        
-        rt.start();
-    }
-  
-
-    public PA() 
-        throws Exception {
-        super();
-    }
 
     
     public String AskPOC(String Address, 
         String Port, 
         ByteArray Data,
         String Adaptations) {
+
+        String tmp = new String("");
         
-        if (Address == "11111111" && Port == "22222")
-            return "1 2 3";
-        else 
-            return "1 2 3";
+        if (thePlan == null)
+            return tmp;
+        
+        for (int j = 0; j < thePlan.length; j++) {
+            tmp = tmp + thePlan[j] + ' ';
+        }
+        tmp = tmp.trim();
+        
+        return tmp;
     }
 
 

@@ -11,17 +11,20 @@ public class PandaAdaptorCapsule
     final private static byte[] PID = findPID("FMG.Panda.PandaAdaptorCapsule");
     protected byte[] pid() { return PID; }
 
+    Node theNode;
     ByteArray data;
     long adaptTime = -1;
 
     // Main function to run adaptors.  The real work is done in
     // adapt(), but this function serves as a front end.
     public ByteArray runAdaptor() {
-        // long startTime = System.currentTimeMillis();
-        adapt();
-        // long endTime = System.currentTimeMillis();
-        // adaptTime = endTime - startTime;
+        long startTime, endTime;
         
+        startTime = theNode.time();
+        adapt();
+        endTime = theNode.time();
+            
+        adaptTime = endTime - startTime;
         return data;
     }
 
@@ -48,10 +51,13 @@ public class PandaAdaptorCapsule
         return true;
     }
 
-    public PandaAdaptorCapsule() { };
+    public PandaAdaptorCapsule(Node n) {
+        theNode = n;
+    };
     
-    public PandaAdaptorCapsule(ByteArray newData) {
+    public PandaAdaptorCapsule(ByteArray newData, Node n) {
         data = newData;
+        theNode = n;
     }
     
 }

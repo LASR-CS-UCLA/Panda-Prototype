@@ -16,7 +16,7 @@ class CommPICThread extends Thread {
     PA p;
     Node n;
     short antsPAPort;	// ANTS Application port
-    int proxyIPPort;            // IP Port that we want to intercept
+    int proxyIPPort;    // IP Port that we want to intercept
     
     int count;
     String sequence_adaptations;
@@ -50,8 +50,8 @@ class CommPICThread extends Thread {
         try {
             withPIC = new DatagramSocket();	// Don't care what the address is
 
-            // This is only Temporary while we're running on one physical node...
-            if (n.getAddress() == NodeAddress.fromString("18.31.12.1"))
+            // Check to make sure we really want to proxy
+            if (p.doProxy == true)
                 DatagramSocketControl.addProxy(withPIC, proxyIPPort);
             
             byte[] buffer = new byte[len];
@@ -91,35 +91,42 @@ class CommPICThread extends Thread {
                     String Data = new String(PacketFromPIC.getData(), 0,
                         PacketFromPIC.getLength());
                     
-                    // Get sequence of adaptations from the POC
-                    sequence_adaptations = p.AskPOC(destAddr.getHostName(), 
-                        destIPPort.toString(), Buf, "");
-                    
                     // Get SessionID
                     SessionID SID = S.getSessionID(Integer.toString(n.getAddress()),
                         destAddr.getHostName(), destIPPort.toString());
 
                     // Every 100 packets, we want to do planning
-                    if (SID.getLastPacketNumber() % 100 == 0) 
-                        signal = 1; 
-                    else 
-                        signal = 0;
+                    if (SID.getLastPacketNumber() % 100 == 0) {
+                        signal = 1;
 
-                    // Send a "null" capsule to initialize some variable in the
-                    // cache so we can use it from the ANTS application level
-                    DATACapsule cap=new DATACapsule(p.thisNode().getAddress(), antsPAPort,
-                        p.thisNode().getAddress(), antsPAPort,
-                        "", 0,
-                        "", 0,
-                        "",
-                        0,
-                        Buf);
-                    p.send(cap);
+                        // Get sequence of adaptations from the POC
+                        sequence_adaptations = p.AskPOC(destAddr.getHostName(), 
+                            destIPPort.toString(), Buf, "");
                     
-                    // Sequence of adaptations is put into CACHE
-                    p.thisNode().getCache().put(SID.getSessionID(), 
-                        sequence_adaptations,
-                        1000000);
+                        // Send a "null" capsule to initialize some variables in the
+                        // cache so we can use it from the ANTS application level
+                        ByteArray tmpBuf = new ByteArray(new byte[1]);
+                        DATACapsule cap = new DATACapsule(
+                            p.thisNode().getAddress(), antsPAPort,
+                            p.thisNode().getAddress(), antsPAPort,
+                            "", 0,
+                            "", 0,
+                            "",
+                            0,
+                            true,
+                            tmpBuf);
+                        
+                        p.send(cap);
+                    
+                        // Sequence of adaptations is put into CACHE
+                        p.thisNode().getCache().put(SID.getSessionID(), 
+                            sequence_adaptations,
+                            Integer.MAX_VALUE);
+                        
+                    } else {
+                        signal = 0;
+                    }
+
 
                     // Find the destination ANTS Node address
                     int destAntsAddr = 0;
@@ -128,6 +135,7 @@ class CommPICThread extends Thread {
                         // destAntsAddr = NodeAddress.fromString("18.31.12.3");
                     } catch(Exception e) {
                         System.err.println(e);
+                        e.printStackTrace();
                     }
 
                     // Create the capsule
@@ -137,6 +145,7 @@ class CommPICThread extends Thread {
                         srcIPAddr, srcIPPort.intValue(),
                         SID.getSessionID(),
                         signal,
+                        true,
                         Buf);
                     
                     //  Capsule is sent
@@ -144,7 +153,7 @@ class CommPICThread extends Thread {
                     count++;
                     
                     // Show on the screen capsule/Node data
-                    p.pokaz(count, 
+                    p.updatePADisplay(count, 
                         srcAddr.getHostName(),
                         destAddr.getHostName(),
                         Integer.toString(n.getAddress()),
@@ -156,15 +165,19 @@ class CommPICThread extends Thread {
                 }
                 catch (IOException e) {
                     System.err.println(e);
+                    e.printStackTrace();
                 }
             } // while
             
         } catch (SocketException se) {
             System.err.println(se);
+            se.printStackTrace();
         } catch (IOException ioe) {
             System.err.println(ioe);
+            ioe.printStackTrace();
         } catch (Exception e) {
             System.err.println(e);
+            e.printStackTrace();
         }
     }
 }

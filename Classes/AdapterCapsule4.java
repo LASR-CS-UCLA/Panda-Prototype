@@ -23,8 +23,8 @@ public class AdapterCapsule4
         return data;
     }
     
-    public AdapterCapsule4() { super(); };
-    public AdapterCapsule4(ByteArray D) { super(D); }
+    public AdapterCapsule4(Node n) { super(n); };
+    public AdapterCapsule4(ByteArray D, Node n) { super(D, n); }
 }
 
 

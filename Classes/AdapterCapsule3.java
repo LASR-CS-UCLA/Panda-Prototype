@@ -20,8 +20,9 @@ public class AdapterCapsule3
         }
         return data;
     }
-    public AdapterCapsule3() { super(); };
-    public AdapterCapsule3(ByteArray D) { super(D); }
+    
+    public AdapterCapsule3(Node n) { super(n); };
+    public AdapterCapsule3(ByteArray D, Node n) { super(D, n); }
 }
 
 

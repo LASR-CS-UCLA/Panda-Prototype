@@ -22,6 +22,8 @@ public class PandaDataCapsule extends Capsule
 
     // public int number;
 
+    public Node theNode;
+
     public short destAntsPort;  // Destination ANTS application port (PA port)
     public int srcAntsAddr;     // Source ANTS address; don't use Capsule.getSrc()
     				// Get the ants dest using Capsule.getDst()
@@ -36,12 +38,14 @@ public class PandaDataCapsule extends Capsule
     public ByteArray data;      // Payload
     public ByteArray adaptations; // Adaptations that have been performed
     public int planning;        // 1 if is this a planning packet, 0 otherwise
+    public boolean fromPA;      // True if the capsule came into eval from the PA
 
 
     public int length() {
         int s = Xdr.SHORT +
             Xdr.SHORT +
             Xdr.INT +
+            Xdr.BOOLEAN + 
             Xdr.STRING(srcIPAddr) +
             Xdr.INT +
             Xdr.STRING(destIPAddr) +
@@ -61,6 +65,7 @@ public class PandaDataCapsule extends Capsule
         xdr.PUT(srcAntsPort);
         xdr.PUT(destAntsPort);
         xdr.PUT(planning);
+        xdr.PUT(fromPA);
         xdr.PUT(srcIPAddr);
         xdr.PUT(srcIPPort);
         xdr.PUT(destIPAddr);
@@ -80,13 +85,14 @@ public class PandaDataCapsule extends Capsule
         srcAntsPort = xdr.SHORT();
         destAntsPort = xdr.SHORT();
         planning = xdr.INT();
+        fromPA = xdr.BOOLEAN();
         srcIPAddr = xdr.STRING();
         srcIPPort = xdr.INT();
         destIPAddr = xdr.STRING();
         destIPPort = xdr.INT();
         srcAntsAddr = xdr.INT();
-        adaptations=xdr.BYTEARRAY();
-        SID=xdr.STRING();
+        adaptations = xdr.BYTEARRAY();
+        SID = xdr.STRING();
         data = xdr.BYTEARRAY();
 
         return xdr;
@@ -94,52 +100,64 @@ public class PandaDataCapsule extends Capsule
 
     
     public boolean evaluate(Node n) {
-        Integer c=new Integer(0);
+        theNode = n;
 
-        // Do the Adaptations
-        if(this.getSrc() == n.getAddress()){
-            AdaptationForward(n);
-        } else if(this.getDst() == n.getAddress()){
-            AdaptationBackward(n);
-        } else if(this.planning == 0) {
-            // Intermediate node, and this is not a planning capsule
-            AdaptationForward(n);
-        }
-
-        if(n.getAddress() == getSrc()) {
-            // Send towards destination
-            return n.routeForNode(this,getDst());
-        } else if(n.getAddress() == getDst()) {
-            // This is the destination, deliver to PA
+        if (getDst() == theNode.getAddress()) {
+            // Capsule has arrived at the destination
+            
+            // If a planning capsule
+            //     send it to the PA, and the PA will take care of
+            //     planning and running the adaptations
+            // else
+            //     Run the adaptations here, and then send it to the PA
+            
+            if (this.planning == 0) {
+                runAdaptationsForward(theNode);
+            }
+            
             if (n.deliverToApp(this, destAntsPort) != true) {
                 System.out.println("No PA at the dest. host!!!!");
                 return false;
             } else {
                 return true;
             }
-        } else if(this.planning == 1) {
-            // Deliver to PA for planning
-            if (n.deliverToApp(this, destAntsPort) == true) {
+            
+        } else if (this.planning == 1 && this.fromPA == false) {
+            // This is a planning packet that hasn't visited the
+            // the PA for planning yet.  Send it up there before we
+            // do any adaptations.
+            
+            if (theNode.deliverToApp(this, destAntsPort) == true) {
                 return true;
             } else {
                 // Whoops, no PA on this node, just route it
-                return n.routeForNode(this, getDst());
+                fromPA = false;
+                return theNode.routeForNode(this, getDst());
             }
+            
         } else {
-            // Just route the packet
-            return n.routeForNode(this, getDst());
+            // This is either a planning capsule that has visited
+            // the PA for planning, or is a non-planning capsule
+            // Either way, do the adaptations and route the capsule
+            
+            runAdaptationsForward(theNode);
+
+            fromPA = false;
+            return theNode.routeForNode(this, getDst());
         }
+        
     }
 
     
-    public ByteArray Adaptate(ByteArray data, int adapter, int flag) {
+    public ByteArray runAdaptorNumber(ByteArray data, int adapter) {
         return data;
     }
+    
 
-    public void MergeSeqAdp(String SeqAdp) {
+    public void mergeSeqAdp(String SeqAdp) {
         String S = adaptations.getString(0, 0, adaptations.length());
         
-        if (S==null)
+        if (S == null)
             return;
         
         S = S.trim();
@@ -166,9 +184,10 @@ public class PandaDataCapsule extends Capsule
         int srcIPPort,
         String SID,
         int planning,
+        boolean fromPA,
         ByteArray data) {
 
-        setDst(destAntsAddr);             // Set the (ants) destination node address
+        setDst(destAntsAddr);           // Set the (ants) destination node address
         this.destAntsPort = destAntsPort;
         this.srcAntsAddr = srcAntsAddr;
         this.srcAntsPort = srcAntsPort;
@@ -180,6 +199,7 @@ public class PandaDataCapsule extends Capsule
         
         this.SID = SID;
         this.planning = planning;
+        this.fromPA = fromPA;
         this.data = data;
         
         this.adaptations = new ByteArray(MAX_ADAPTATION_LENGTH);
@@ -189,64 +209,57 @@ public class PandaDataCapsule extends Capsule
     }
 
     
-    protected void AdaptationForward(Node n) {
-        Integer c=new Integer(0);
-        String sequence_adaptations = (String)n.getCache().get(SID);
+    protected void runAdaptationsForward(Node n) {
+        // Run the sequence of adaptors forward
+        String sequence_adaptations = (String) n.getCache().get(SID);
     
         if (sequence_adaptations != null) {
-            // Save all adaptations
-            MergeSeqAdp(sequence_adaptations);
+            // Save all adaptations in the log
+            mergeSeqAdp(sequence_adaptations);
       
             StringTokenizer st = new StringTokenizer(sequence_adaptations);
             String adapter;
             
-            while(st.countTokens()>0) {
+            while (st.countTokens() > 0) {
                 adapter = st.nextToken();
-                int ad = c.parseInt(adapter);
-                this.data = Adaptate(this.data, ad, 0);	//0 - adaptate
+                int ad = Integer.parseInt(adapter);
+                this.data = runAdaptorNumber(this.data, ad);
             }
         }
     }
 
-    protected void AdaptationBackward(Node n) {
-        // The packet arrived to its dest.  
-        // Need to be adapted "backward".
-        Integer c = new Integer(0);
+    protected void runAdaptationsBackward(Node n) {
+        // Run the sequence of adaptors in the cache backwards
+        String sequence_adaptations = (String) n.getCache().get(SID);
         
-        if (planning == 1) {
-            // If it is planning capsule, it knows better what was done
-            // to the data (in adaptations)
-            String S = adaptations.getString(0, 0, adaptations.length());
-            n.getCache().put(SID + "1", S, 1000000);
-        } else {
-            // If it is not planning capsule, it "does not know" what
-            // was done
-            String S = (String)n.getCache().get(SID + "1");
-            if (S != null) {
-                byte[] b = new byte[MAX_ADAPTATION_LENGTH];
-                S.getBytes(0, S.length(), b, 0);
-                adaptations.setBytes(0, b, 0, S.length());
-            }
-        }
-        
-        if(adaptations.getByte(0) == (byte)' ') return;
+        if (sequence_adaptations == null)
+            return;
 
-        String Adaptat=adaptations.getString(0,0,adaptations.length());
-        StringTokenizer st = new StringTokenizer(Adaptat);
-        String adapter;
-        int count=st.countTokens();
+        String tmpStr = new String(sequence_adaptations);
+        StringTokenizer st = new StringTokenizer(tmpStr);
+        
+        int count = st.countTokens();
         int [] adp = new int[count];
         
-        for(int i=0;i<count;i++) {
-            adapter=st.nextToken();
-            if(adapter!=null)
-                adp[i] = c.parseInt(adapter);
+        for(int i = 0; i < count; i++) {
+            String adapter = st.nextToken();
+            if(adapter != null)
+                adp[i] = Integer.parseInt(adapter);
         }
+
+        tmpStr = "";
         
-        // Unadaptate
-        for(int i=count-1;i>=0;i--) {
-            this.data=Adaptate(this.data, adp[i], 1);  //1 - Unadaptate
+        for (int i = count - 1; i >= 0; i--) {
+            this.data = runAdaptorNumber(this.data, adp[i]);
+
+            tmpStr = tmpStr + adp[i] + ' ';
         }
+
+        tmpStr = tmpStr.trim();
+
+        // Save the "backwards" adaptations in the adaptation log
+        mergeSeqAdp(tmpStr);
+        
     }
 }
 

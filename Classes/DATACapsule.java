@@ -32,39 +32,36 @@ public class DATACapsule
     }
 
     
-    public ByteArray Adaptate(ByteArray data, int adapter, int flag) {
-        PandaAdaptorCapsule aCap = new PandaAdaptorCapsule(data);
+    public ByteArray runAdaptorNumber(ByteArray data, int adaptorNum) {
+        PandaAdaptorCapsule aCap;
         
-        if (flag == 0) { 
-            switch(adapter) {
-            case 0:
-                break;
-            case 1:
-                aCap = new AdapterCapsule1(data);
-                break;
-            case 2:
-                aCap = new AdapterCapsule2(data);
-                break;
-            case 3:
-                aCap = new AdapterCapsule3(data);
-                break;
-            }
-        } else {
-            switch(adapter) {
-            case 0:
-                break;
-            case 1:
-                aCap = new AdapterCapsule4(data);
-                break;
-            case 2:
-                aCap = new AdapterCapsule5(data);
-                break;
-            case 3:
-                aCap = new AdapterCapsule6(data);
-                break;
-            }
+        switch (adaptorNum) {
+        case 0:
+            aCap = new PandaAdaptorCapsule(data, theNode);
+            break;
+        case 1:
+            aCap = new AdapterCapsule1(data, theNode);
+            break;
+        case 2:
+            aCap = new AdapterCapsule2(data, theNode);
+            break;
+        case 3:
+            aCap = new AdapterCapsule3(data, theNode);
+            break;
+        case 4:
+            aCap = new AdapterCapsule4(data, theNode);
+            break;
+        case 5:
+            aCap = new AdapterCapsule5(data, theNode);
+            break;
+        case 6:
+            aCap = new AdapterCapsule6(data, theNode);
+            break;
+        default:
+            aCap = new PandaAdaptorCapsule(data, theNode);
+            break;
         }
-    
+        
         aCap.runAdaptor();
         data = aCap.getData();
         return data;
@@ -82,6 +79,7 @@ public class DATACapsule
         int srcIPPort,
         String SID,
         int planning,
+        boolean fromPA,
         ByteArray data) {
 
         super(destAntsAddr,
@@ -94,6 +92,7 @@ public class DATACapsule
             srcIPPort,
             SID,
             planning,
+            fromPA,
             data);
     }
     

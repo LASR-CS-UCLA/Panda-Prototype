@@ -21,8 +21,8 @@ public class AdapterCapsule5
         return data;
     }
     
-    public AdapterCapsule5(){ super(); };
-    public AdapterCapsule5(ByteArray D) { super(D); }
+    public AdapterCapsule5(Node n) { super(n); };
+    public AdapterCapsule5(ByteArray D, Node n) { super(D, n); }
 }
 
 
