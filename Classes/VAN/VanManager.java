@@ -145,7 +145,12 @@ public class VanManager {
         
         if(vanConfVport(Vport2, new String("/sbin/ifconfig tap0 10.0.0.2")) == -1) return 0;
         
+	/*	QoS Specs
+	 * 	Old: 7 numbers
+	 *	New: 8 numbers (message size)
         Vlink = vanInitVlink(Vport1, Vport2, new String("vlink_udp.so"), new String("-1 -1 -1 -1 -1 -1 -1"));
+	 */
+        Vlink = vanInitVlink(Vport1, Vport2, new String("vlink_udp.so"), new String("-1 -1 -1 -1 -1 -1 -1 -1"));
         if(Vlink == 0) return 0;
         
         return 1;
@@ -180,11 +185,19 @@ public class VanManager {
         Vport2 = vanInitVport(new String("eth"), new String("vport1"), Vnode2);
         if(Vport2 == 0) return 0;
         
-        if(vanConfVport(Vport1, new String("/sbin/ifconfig tap0 10.0.0.1")) == -1) return 0;
+        if(vanConfVport(Vport1, new String("/sbin/ifconfig tap0 12.0.0.1")) == -1) return 0;
         
-        if(vanConfVport(Vport2, new String("/sbin/ifconfig tap0 10.0.0.2")) == -1) return 0;
+        if(vanConfVport(Vport2, new String("/sbin/ifconfig tap0 12.0.0.2")) == -1) return 0;
         
-        Vlink = vanInitVlink(Vport1, Vport2, new String("vlink_qos.so"), new String("-1 " + rate.toString() + rate.toString() + (new Integer(rate.intValue() * 2)).toString()+ "-1 -1 -1" + messagesize.toString()));
+	/*	QoS Specs
+	 * 	Old: 7 numbers
+	 *	New: 8 numbers (message size)
+	 * 	
+	 * 	It's ready to inlcude messagesize
+	 */
+
+        // Don't forget the spaces between numbers in the qospec!!!
+        Vlink = vanInitVlink(Vport1, Vport2, new String("vlink_qos.so"), new String("5" + " " + rate.toString() + " " + rate.toString() + " " + (new Integer(rate.intValue() * 2)).toString() + " " + "3 10 300" + " " + messagesize.toString()));
         if(Vlink == 0) return 0;
         MessageSize = new Integer(messagesize.intValue());
         return 1;
@@ -193,9 +206,9 @@ public class VanManager {
     
     public static void main(String args[]) {
         VanManager vm = new VanManager();
-        String node1 = new String("magellan");
-        String node2 = new String("machiavelli");
-        vm.setupUDPLink(node2, node1);
-        // vm.setupQOSLink(node1, node2, Integer rate, Integer messagesize);
+        String node1 = new String("curly1");
+        String node2 = new String("moe1");
+        // vm.setupUDPLink(node2, node1);
+        vm.setupQOSLink(node2, node1, new Integer(100), new Integer(4096));
     }
 }
